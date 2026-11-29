@@ -20,10 +20,24 @@ export const DEFAULT_GRADING: GradingRule[] = [
   { grade: "E", min: 0, max: 49, remark: "Incomplete/Fail" },
 ];
 
+export function getOrdinalSuffix(n: number): string {
+  if (n <= 0) return `${n}`;
+  const v = n % 100;
+  if (v >= 11 && v <= 13) return `${n}th`;
+  const last = n % 10;
+  if (last === 1) return `${n}st`;
+  if (last === 2) return `${n}nd`;
+  if (last === 3) return `${n}rd`;
+  return `${n}th`;
+}
+
 /**
  * Maps a numerical score to a letter grade and remark.
  */
 export function calculateGrade(score: number, rules: GradingRule[] = DEFAULT_GRADING) {
+  if (typeof score !== 'number' || isNaN(score)) {
+    return { grade: "N/A", remark: "Incomplete" };
+  }
   const rule = rules.find(r => score >= r.min && score <= r.max);
   return rule || { grade: "N/A", remark: "N/A" };
 }
@@ -32,7 +46,8 @@ export function calculateGrade(score: number, rules: GradingRule[] = DEFAULT_GRA
  * Computes ordinal positions (1st, 2nd, 3rd) handling ties correctly.
  */
 export function calculatePositions(studentAverages: { studentId: string; average: number }[]) {
-  const sorted = [...studentAverages].sort((a, b) => b.average - a.average);
+  const valid = studentAverages.filter(s => typeof s.average === 'number' && !isNaN(s.average));
+  const sorted = [...valid].sort((a, b) => b.average - a.average);
   const positions: Record<string, string> = {};
   
   let currentRank = 0;
@@ -43,13 +58,7 @@ export function calculatePositions(studentAverages: { studentId: string; average
       currentRank = index + 1;
     }
     
-    const suffix = (n: number) => {
-      const s = ["th", "st", "nd", "rd"];
-      const v = n % 100;
-      return n + (s[(v - 20) % 10] || s[v] || s[0]);
-    };
-    
-    positions[item.studentId] = suffix(currentRank);
+    positions[item.studentId] = getOrdinalSuffix(currentRank);
     prevAvg = item.average;
   });
 

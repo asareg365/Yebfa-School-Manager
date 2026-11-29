@@ -32,6 +32,8 @@ import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from "@/components/ui/dialog"
 import { ScrollArea } from "@/components/ui/scroll-area"
+import { printService } from "@/services/print/printService"
+import { PayslipPrintData } from "@/components/print/documents/PayslipPrintDoc"
 
 export default function PayrollProcessorPage() {
   const db = useFirestore()
@@ -39,6 +41,7 @@ export default function PayrollProcessorPage() {
   const [isCycleOpen, setIsCycleOpen] = useState(false)
   const [isSlipOpen, setIsSlipOpen] = useState(false)
   const [loading, setLoading] = useState(false)
+  const [isPrinting, setIsPrinting] = useState(false)
   const [selectedMonth, setSelectedMonth] = useState("July")
   const [selectedRecord, setSelectedRecord] = useState<any>(null)
 
@@ -103,6 +106,50 @@ export default function PayrollProcessorPage() {
   const handleOpenSlip = (rec: any) => {
     setSelectedRecord(rec)
     setIsSlipOpen(true)
+  }
+
+  const handlePrintSlip = async () => {
+    if (!selectedRecord || isPrinting) return
+    setIsPrinting(true)
+    try {
+      const res = await printService.printDocument<PayslipPrintData>({
+        type: "payslip",
+        title: `Payslip_${selectedRecord.staffName}_${selectedRecord.month}_${selectedRecord.year}`,
+        data: {
+          institution,
+          record: {
+            id: selectedRecord.id,
+            staffName: selectedRecord.staffName,
+            staffNumber: selectedRecord.staffNumber,
+            staffRole: selectedRecord.staffRole,
+            month: selectedRecord.month,
+            year: selectedRecord.year,
+            baseSalary: Number(selectedRecord.baseSalary || 0),
+            allowances: Number(selectedRecord.allowances || 0),
+            deductions: Number(selectedRecord.deductions || 0),
+            netSalary: Number(selectedRecord.netSalary || 0),
+            status: selectedRecord.status,
+          },
+          generatedDate: new Date().toLocaleDateString(),
+        },
+      })
+      if (res.status === "blocked") {
+        toast({
+          variant: "destructive",
+          title: "Print Blocked by Browser",
+          description: "Your browser or embedded preview blocked the print dialog. Open in a standalone tab or press Ctrl+P / Cmd+P.",
+        })
+      }
+    } catch (err: any) {
+      console.error("[PayrollProcessorPage] Payslip print failed:", err)
+      toast({
+        variant: "destructive",
+        title: "Print Failed",
+        description: err?.message || "Could not prepare payslip for printing.",
+      })
+    } finally {
+      setIsPrinting(false)
+    }
   }
 
   return (
@@ -277,30 +324,13 @@ export default function PayrollProcessorPage() {
                    </div>
                 </div>
 
-                <Button className="w-full h-14 rounded-2xl bg-primary font-bold shadow-xl gap-2 text-lg no-print" onClick={() => window.print()}>
-                  <Printer className="size-5" /> Generate PDF Document
+                <Button className="w-full h-14 rounded-2xl bg-primary font-bold shadow-xl gap-2 text-lg no-print" onClick={handlePrintSlip} disabled={isPrinting || !selectedRecord}>
+                  {isPrinting ? <Loader2 className="size-5 animate-spin" /> : <Printer className="size-5" />} Generate PDF Document
                 </Button>
              </div>
            </ScrollArea>
         </DialogContent>
       </Dialog>
-
-      <style jsx global>{`
-        @media print {
-          body * { visibility: hidden; }
-          #payslip-printable, #payslip-printable * { visibility: visible; }
-          #payslip-printable { 
-            position: fixed; 
-            left: 0; 
-            top: 0; 
-            width: 100%; 
-            height: 100%; 
-            padding: 40px; 
-            background: white !important;
-          }
-          .no-print { display: none !important; }
-        }
-      `}</style>
     </div>
   )
 }

@@ -70,9 +70,9 @@ export default function LibraryTransactionsPage() {
       batch.set(txnRef, {
         tenantId: institutionId,
         bookId: borrowForm.bookId,
-        bookTitle: selectedBook.title,
+        bookTitle: selectedBook?.title,
         borrowerId: borrowForm.borrowerId,
-        borrowerName: `${selectedStudent.firstName} ${selectedStudent.lastName}`,
+        borrowerName: `${selectedStudent?.firstName} ${selectedStudent?.lastName}`,
         borrowDate: new Date().toISOString().split('T')[0],
         dueDate: borrowForm.dueDate,
         status: "Borrowed",
@@ -81,11 +81,11 @@ export default function LibraryTransactionsPage() {
 
       // 2. Decrement Book Copies
       batch.update(doc(db, "library_books", borrowForm.bookId), {
-        availableCopies: (selectedBook.availableCopies || 1) - 1
+        availableCopies: (selectedBook?.availableCopies || 1) - 1
       })
 
       await batch.commit()
-      toast({ title: "Book Issued", description: `Issued to ${selectedStudent.firstName}.` })
+      toast({ title: "Book Issued", description: `Issued to ${selectedStudent?.firstName}.` })
       setIsBorrowOpen(false)
       setBorrowForm({ 
         bookId: "", 

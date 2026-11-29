@@ -258,7 +258,7 @@ export function AppSidebar() {
           <SidebarMenu>
             {navigation.map((item) => (
               <SidebarMenuItem key={item.title}>
-                {item.items ? (
+                {(item as any).items ? (
                   <Collapsible asChild className="group/collapsible" defaultOpen={pathname.startsWith(item.url !== "#" ? item.url : "/dashboard")}>
                     <div className="flex flex-col">
                       <CollapsibleTrigger asChild>
@@ -270,7 +270,7 @@ export function AppSidebar() {
                       </CollapsibleTrigger>
                       <CollapsibleContent>
                         <SidebarMenuSub>
-                          {item.items.map((subItem) => (
+                          {(item as any).items.map((subItem: any) => (
                             <SidebarMenuSubItem key={subItem.title}>
                               <SidebarMenuSubButton asChild isActive={pathname === subItem.url} className="text-white/60 hover:text-white data-[active=true]:text-accent">
                                 <Link href={subItem.url}>{subItem.title}</Link>

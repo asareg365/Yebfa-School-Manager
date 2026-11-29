@@ -29,12 +29,15 @@ import { toast } from "@/hooks/use-toast"
 import { Badge } from "@/components/ui/badge"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { ScrollArea } from "@/components/ui/scroll-area"
+import { printService } from "@/services/print/printService"
+import { LessonPackPrintData } from "@/components/print/documents/LessonPackPrintDoc"
 
 export default function AiTeacherAssistantPage() {
   const db = useFirestore()
   const { user } = useUser()
-  const { institutionId, profile } = useTenant()
+  const { institutionId, institution, profile } = useTenant()
   const [loading, setLoading] = useState(false)
+  const [isPrinting, setIsPrinting] = useState(false)
   const [result, setResult] = useState<GenerateLessonPackOutput | null>(null)
   const [copied, setCopied] = useState(false)
 
@@ -103,6 +106,48 @@ export default function AiTeacherAssistantPage() {
     }
   }
 
+  const handlePrintPack = async () => {
+    if (!result || isPrinting) return
+    setIsPrinting(true)
+    try {
+      const subName = subjects.find(s => s.id === form.subjectId)?.name || "Academic"
+      const res = await printService.printDocument<LessonPackPrintData>({
+        type: "lesson-pack",
+        title: `Lesson_Pack_${subName}_${form.topic}`,
+        data: {
+          institution,
+          subjectName: subName,
+          gradeLevel: form.gradeLevel,
+          topic: form.topic,
+          duration: form.duration,
+          objectives: result.objectives || [],
+          lessonNotes: result.lessonNotes || "",
+          procedure: result.procedure || [],
+          classActivities: result.classActivities || [],
+          assessment: result.assessment || "",
+          homework: result.homework || "",
+          generatedDate: new Date().toLocaleDateString(),
+        },
+      })
+      if (res.status === "blocked") {
+        toast({
+          variant: "destructive",
+          title: "Print Blocked by Browser",
+          description: "Your browser or embedded preview blocked the print dialog. Open in a standalone tab or press Ctrl+P / Cmd+P.",
+        })
+      }
+    } catch (err: any) {
+      console.error("[AiTeacherAssistantPage] Lesson pack print failed:", err)
+      toast({
+        variant: "destructive",
+        title: "Print Failed",
+        description: err?.message || "Could not prepare lesson pack for printing.",
+      })
+    } finally {
+      setIsPrinting(false)
+    }
+  }
+
   return (
     <div className="space-y-8 animate-in fade-in duration-500 pb-24">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
@@ -112,8 +157,8 @@ export default function AiTeacherAssistantPage() {
         </div>
         <div className="flex gap-3">
           {result && (
-            <Button variant="outline" className="h-11 rounded-xl gap-2" onClick={() => window.print()}>
-              <Printer className="size-4" /> Print Pack
+            <Button variant="outline" className="h-11 rounded-xl gap-2" onClick={handlePrintPack} disabled={isPrinting}>
+              {isPrinting ? <Loader2 className="size-4 animate-spin" /> : <Printer className="size-4" />} Print Pack
             </Button>
           )}
         </div>

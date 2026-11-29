@@ -1,7 +1,7 @@
 "use client"
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
-import { Users, Activity, Clock, CheckCircle, Save, Loader2, Calendar as CalendarIcon, Filter, Search, CheckSquare, Square } from "lucide-react"
+import { Users, Activity, Clock, CheckCircle, Save, Loader2, Calendar as CalendarIcon, Filter, Search, CheckSquare, Square, Printer } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { toast } from "@/hooks/use-toast"
 import { useFirestore, useCollection, useDoc, useUser, useTenant } from "@/firebase"
@@ -13,15 +13,18 @@ import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
 import { Table, TableBody, TableCell, TableHeader, TableHead, TableRow } from "@/components/ui/table"
 import { Label } from "@/components/ui/label"
+import { printService } from "@/services/print/printService"
+import { AttendancePrintData } from "@/components/print/documents/AttendancePrintDoc"
 
 export default function AttendancePage() {
   const db = useFirestore()
   const { user } = useUser()
-  const { institutionId, profile } = useTenant()
+  const { institutionId, institution, profile } = useTenant()
   const [selectedGrade, setSelectedGrade] = useState("")
   const [selectedDate, setSelectedDate] = useState("")
   const [presentStudents, setPresentStudents] = useState<Record<string, boolean>>({})
   const [isSaving, setIsSaving] = useState(false)
+  const [isPrinting, setIsPrinting] = useState(false)
 
   useEffect(() => {
     setSelectedDate(new Date().toISOString().split('T')[0])
@@ -113,16 +116,65 @@ export default function AttendancePage() {
       .finally(() => setIsSaving(false))
   }
 
+  const handlePrintAttendance = async () => {
+    if (!selectedGrade || students.length === 0 || isPrinting) return
+    setIsPrinting(true)
+    try {
+      const res = await printService.printDocument<AttendancePrintData>({
+        type: "attendance",
+        title: `Attendance_${selectedGrade}_${selectedDate}`,
+        data: {
+          institution,
+          gradeLevel: selectedGrade,
+          date: selectedDate,
+          students: students.map((stu: any) => ({
+            id: stu.id,
+            name: `${stu.firstName} ${stu.lastName}`,
+            admissionNumber: stu.admissionNumber,
+            present: !!presentStudents[stu.id],
+          })),
+          generatedDate: new Date().toLocaleDateString(),
+        },
+      })
+      if (res.status === "blocked") {
+        toast({
+          variant: "destructive",
+          title: "Print Blocked by Browser",
+          description: "Your browser or embedded preview blocked the print dialog. Open in a standalone tab or press Ctrl+P / Cmd+P.",
+        })
+      }
+    } catch (err: any) {
+      console.error("[AttendancePage] Print failed:", err)
+      toast({
+        variant: "destructive",
+        title: "Print Failed",
+        description: err?.message || "Could not prepare attendance roll call for printing.",
+      })
+    } finally {
+      setIsPrinting(false)
+    }
+  }
+
   return (
     <div className="space-y-6 animate-in fade-in duration-500 pb-20">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 no-print">
         <div>
           <h1 className="text-3xl font-headline font-bold text-primary tracking-tight">Daily Attendance</h1>
           <p className="text-muted-foreground font-medium text-sm">Tracking presence across grade modules for the 2026 registry.</p>
         </div>
-        <Button className="gap-2 bg-primary h-11 rounded-xl shadow-lg font-bold px-6 w-full md:w-auto" onClick={handleSaveAttendance} disabled={isSaving || !selectedGrade}>
-          {isSaving ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />} Save Roll Call
-        </Button>
+        <div className="flex flex-wrap gap-3 w-full md:w-auto">
+          <Button
+            variant="outline"
+            className="flex-1 md:flex-none gap-2 h-11 rounded-xl font-bold"
+            onClick={handlePrintAttendance}
+            disabled={!selectedGrade || students.length === 0 || isPrinting}
+          >
+            {isPrinting ? <Loader2 className="size-4 animate-spin" /> : <Printer className="size-4" />} Print Roll Call
+          </Button>
+          <Button className="flex-1 md:flex-none gap-2 bg-primary h-11 rounded-xl shadow-lg font-bold px-6" onClick={handleSaveAttendance} disabled={isSaving || !selectedGrade}>
+            {isSaving ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />} Save Roll Call
+          </Button>
+        </div>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-4">

@@ -40,11 +40,14 @@ import {
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { toast } from "@/hooks/use-toast"
+import { printService } from "@/services/print/printService"
+import { AnalyticsPrintData } from "@/components/print/documents/AnalyticsPrintDoc"
 
 export default function StrategicAnalyticsPage() {
   const db = useFirestore()
   const { user } = useUser()
   const { institutionId, institution, profile } = useTenant()
+  const [isPrinting, setIsPrinting] = useState(false)
 
   const studentsQuery = useMemo(() => institutionId ? query(collection(db!, "students"), where("tenantId", "==", institutionId)) : null, [db, institutionId])
   const txnsQuery = useMemo(() => institutionId ? query(collection(db!, "transactions"), where("tenantId", "==", institutionId)) : null, [db, institutionId])
@@ -89,8 +92,43 @@ export default function StrategicAnalyticsPage() {
     toast({ title: "Export Authorized" });
   }
 
-  const handlePrint = () => {
-    window.print();
+  const handlePrint = async () => {
+    if (isPrinting) return
+    setIsPrinting(true)
+    try {
+      const maleCount = students.filter((s: any) => s.gender === "Male").length
+      const femaleCount = students.filter((s: any) => s.gender === "Female").length
+      const res = await printService.printDocument<AnalyticsPrintData>({
+        type: "analytics",
+        title: `Executive_Intelligence_Report_${institution?.schoolCode || "YSM"}`,
+        data: {
+          institution,
+          totalRevenue,
+          totalStudents: students.length,
+          attendanceCount: attendance.length,
+          enrollmentData,
+          maleCount,
+          femaleCount,
+          generatedDate: new Date().toLocaleDateString(),
+        },
+      })
+      if (res.status === "blocked") {
+        toast({
+          variant: "destructive",
+          title: "Print Blocked by Browser",
+          description: "Your browser or embedded preview blocked the print dialog. Open in a standalone tab or press Ctrl+P / Cmd+P.",
+        })
+      }
+    } catch (err: any) {
+      console.error("[StrategicAnalyticsPage] Print failed:", err)
+      toast({
+        variant: "destructive",
+        title: "Print Failed",
+        description: err?.message || "Could not prepare analytics report for printing.",
+      })
+    } finally {
+      setIsPrinting(false)
+    }
   }
 
   if (sLoading || tLoading || aLoading) return (
@@ -108,8 +146,8 @@ export default function StrategicAnalyticsPage() {
           <p className="text-muted-foreground">High-fidelity data visualization derived from live institutional records.</p>
         </div>
         <div className="flex gap-3">
-          <Button variant="outline" className="h-11 rounded-xl gap-2 font-bold text-xs uppercase" onClick={handlePrint}>
-            <Printer className="size-4" /> Print PDF
+          <Button variant="outline" className="h-11 rounded-xl gap-2 font-bold text-xs uppercase" onClick={handlePrint} disabled={isPrinting}>
+            {isPrinting ? <Loader2 className="size-4 animate-spin" /> : <Printer className="size-4" />} Print PDF
           </Button>
           <Button className="bg-primary h-11 rounded-xl shadow-lg gap-2 px-6 font-bold text-xs uppercase" onClick={handleExportCSV}>
             <Download className="size-4" /> Export CSV
@@ -192,28 +230,6 @@ export default function StrategicAnalyticsPage() {
           </Card>
         </div>
       </div>
-
-      <style jsx global>{`
-        @media print {
-          #printable-analytics-hub {
-            position: absolute !important;
-            top: 0 !important;
-            left: 0 !important;
-            width: 100% !important;
-            visibility: visible !important;
-            display: block !important;
-            z-index: 10000 !important;
-          }
-
-          body * {
-            visibility: hidden;
-          }
-
-          #printable-analytics-hub, #printable-analytics-hub * {
-            visibility: visible !important;
-          }
-        }
-      `}</style>
     </div>
   )
 }

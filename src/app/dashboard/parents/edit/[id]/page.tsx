@@ -94,7 +94,7 @@ export default function EditParentPage({ params }: { params: Promise<{ id: strin
         </Button>
         <div>
           <h1 className="text-3xl font-headline font-bold text-primary tracking-tight">Modify Guardian Registry</h1>
-          <p className="text-muted-foreground font-medium">Updating metadata for {parent.firstName} {parent.lastName}.</p>
+          <p className="text-muted-foreground font-medium">Updating metadata for {parent?.firstName} {parent?.lastName}.</p>
         </div>
       </div>
 

@@ -106,3 +106,123 @@
     @apply font-headline;
   }
 }
+
+/* Centralized Global Print Infrastructure */
+#global-print-portal {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm 10mm 14mm 10mm;
+  }
+
+  @page landscape-a4 {
+    size: A4 landscape;
+    margin: 12mm 10mm 14mm 10mm;
+  }
+
+  .print-document-layout {
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  .print-document-layout.print-landscape {
+    page: landscape-a4;
+  }
+
+  html,
+  body {
+    height: auto !important;
+    min-height: 0 !important;
+    width: 100% !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  /* Hide dashboard chrome, buttons, dialogs, and screen-only controls */
+  .no-print,
+  header,
+  aside,
+  nav,
+  footer,
+  button,
+  [data-sidebar],
+  [data-radix-portal],
+  [role="dialog"],
+  [role="region"][aria-label*="Notifications"] {
+    display: none !important;
+  }
+
+  /* When centralized GlobalPrintPortal is active, isolate ONLY the print portal */
+  body[data-printing="true"] .dashboard-app-shell,
+  body[data-printing="true"] .dashboard-main-content {
+    display: none !important;
+  }
+
+  body[data-printing="true"] #global-print-portal.print-portal-active {
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  /* Fallback if user invokes Ctrl+P manually on a page without an active print job */
+  body:not([data-printing="true"]) .dashboard-app-shell,
+  body:not([data-printing="true"]) .dashboard-inset,
+  body:not([data-printing="true"]) .dashboard-main-content,
+  body:not([data-printing="true"]) .dashboard-main-content > div {
+    display: block !important;
+    position: static !important;
+    height: auto !important;
+    min-height: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    overflow: visible !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    transform: none !important;
+    animation: none !important;
+  }
+
+  /* Multi-page table & break safety */
+  table {
+    page-break-inside: auto;
+    border-collapse: collapse;
+  }
+
+  tr {
+    page-break-inside: avoid;
+    break-inside: avoid;
+    page-break-after: auto;
+  }
+
+  thead {
+    display: table-header-group;
+  }
+
+  tfoot {
+    display: table-footer-group;
+  }
+
+  .break-inside-avoid {
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+}

@@ -4,14 +4,14 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import {
-  Search,
-  UserPlus,
-  Trash2,
-  Pencil,
-  Loader2,
-  User,
-  ShieldCheck,
+import { 
+  Search, 
+  UserPlus, 
+  Trash2, 
+  Pencil, 
+  Loader2, 
+  User, 
+  ShieldCheck, 
   IdCard,
   RefreshCw,
   Save,
@@ -55,10 +55,10 @@ import { useSearchParams } from "next/navigation"
 import { initializeApp, deleteApp, FirebaseApp } from "firebase/app"
 import { getAuth, createUserWithEmailAndPassword, signOut, Auth as FirebaseAuth } from "firebase/auth"
 import { firebaseConfig } from "@/firebase/config"
-import {
-  normalizeSecurityPhone,
-  generateStudentPin,
-  getInstitutionEmailDomain
+import { 
+  normalizeSecurityPhone, 
+  generateStudentPin, 
+  getInstitutionEmailDomain 
 } from "@/lib/identity-service"
 import { generateId } from "@/lib/id-generator"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
@@ -85,7 +85,7 @@ function StudentsRegistryContent() {
   const [searchQuery, setSearchQuery] = useState("")
   const bulkFileRef = useRef<HTMLInputElement>(null)
   const photoInputRef = useRef<HTMLInputElement>(null)
-
+  
   const [activeStep, setActiveStep] = useState("identity")
   const steps = ["identity", "academic", "guardian", "finalize"]
 
@@ -96,7 +96,7 @@ function StudentsRegistryContent() {
     if (!db || !institutionId || !isTeacher || !staffId) return null
     return query(collection(db, "teacher_assignments"), where("tenantId", "==", institutionId), where("teacherId", "==", staffId))
   }, [db, institutionId, isTeacher, staffId])
-
+  
   const { data: assignments = [] } = useCollection(assignmentsQuery)
   const assignedClassIds = useMemo(() => new Set(assignments.map((a: any) => a.classId)), [assignments])
 
@@ -104,7 +104,7 @@ function StudentsRegistryContent() {
     if (!db || !institutionId) return null;
     // Show all students in the registry to ensure counts match dashboard
     return query(
-      collection(db, "students"),
+      collection(db, "students"), 
       where("tenantId", "==", institutionId)
     );
   }, [db, institutionId]);
@@ -118,7 +118,7 @@ function StudentsRegistryContent() {
   const { data: allRegisteredClasses = [] } = useCollection(classesQuery)
   const { data: allRels = [] } = useCollection(relsQuery)
 
-  const registeredClasses = useMemo(() =>
+  const registeredClasses = useMemo(() => 
     isTeacher ? allRegisteredClasses.filter(c => assignedClassIds.has(c.id)) : allRegisteredClasses,
     [allRegisteredClasses, isTeacher, assignedClassIds]
   )
@@ -137,7 +137,7 @@ function StudentsRegistryContent() {
   const [studentForm, setStudentForm] = useState(initialForm)
   const [isNewParent, setIsNewParent] = useState(false)
   const [linkedParentId, setLinkedParentId] = useState("")
-
+  
   const [newParentForm, setNewParentForm] = useState({
     firstName: "",
     lastName: "",
@@ -160,7 +160,7 @@ function StudentsRegistryContent() {
       list = list.filter(s => assignedClassNames.has(s.gradeLevel));
     }
 
-    return list.filter(s =>
+    return list.filter(s => 
       `${s.firstName || ""} ${s.lastName || ""}`.toLowerCase().includes(searchQuery.toLowerCase()) ||
       s.admissionNumber?.toLowerCase().includes(searchQuery.toLowerCase())
     ).sort((a, b) => (a.admissionNumber || "").localeCompare(b.admissionNumber || ""));
@@ -225,20 +225,20 @@ function StudentsRegistryContent() {
   }
 
   const createStudentAccount = async (
-    data: any,
-    provisionAuth: FirebaseAuth,
+    data: any, 
+    provisionAuth: FirebaseAuth, 
     batch: any,
     inst: any
   ) => {
     if (!inst) throw new Error("Institutional context is missing during provisioning.");
-
+    
     const finalAdmissionNumber = await generateId('students', inst.schoolCode, 'ST');
-    const finalPin = generateStudentPin();
+    const finalPin = generateStudentPin(); 
     const domain = getInstitutionEmailDomain(inst);
 
     const authEmail = `${finalAdmissionNumber.trim()}@${domain}`.toLowerCase();
     const contactEmail = authEmail;
-
+    
     let authUser;
     let authUid = null;
     try {
@@ -283,7 +283,7 @@ function StudentsRegistryContent() {
     }, { merge: true });
 
     if (authUser) await signOut(provisionAuth);
-
+    
     return { studentId, admissionNumber: finalAdmissionNumber, pin: finalPin, authUid };
   };
 
@@ -296,12 +296,12 @@ function StudentsRegistryContent() {
     const provisionAppName = `enroll-provision-${Date.now()}`;
     const provisionApp = initializeApp(firebaseConfig, provisionAppName);
     const provisionAuth = getAuth(provisionApp);
-
+    
     try {
       const batch = writeBatch(db)
       let finalParentId = linkedParentId
       let studentId = editingStudent?.id
-
+      
       if (!editingStudent) {
         const { studentId: newId } = await createStudentAccount(studentForm, provisionAuth, batch, institution);
         studentId = newId;
@@ -310,12 +310,12 @@ function StudentsRegistryContent() {
           const finalParentNumber = await generateId('parents', institution.schoolCode, 'PR');
           let cleanPass = normalizeSecurityPhone(newParentForm.phone);
           if (cleanPass.length < 6) cleanPass = cleanPass.padEnd(6, '0');
-
+          
           const domain = getInstitutionEmailDomain(institution);
-
+          
           const authEmail = `${finalParentNumber.trim()}@${domain}`.toLowerCase();
           const contactEmail = newParentForm.email?.trim().toLowerCase() || authEmail;
-
+          
           let parentAuthUser;
           let parentAuthUid = null;
           try {
@@ -381,7 +381,7 @@ function StudentsRegistryContent() {
       setIsEnrollOpen(false); setEditingStudent(null); setStudentForm(initialForm); setActiveStep("identity")
     } catch (error: any) {
       toast({ variant: "destructive", title: "Enrollment Failed", description: error.message });
-    } finally {
+    } finally { 
       setLoading(false);
       try { await deleteApp(provisionApp); } catch (e) {}
     }
@@ -390,9 +390,9 @@ function StudentsRegistryContent() {
   const handleBulkUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file || !institutionId || !institution) return;
-
+  
     setBulkLoading(true);
-
+  
     try {
       Papa.parse(file, {
         header: true,
@@ -406,7 +406,7 @@ function StudentsRegistryContent() {
               setBulkLoading(false);
               return;
             }
-
+  
             const idToken = await auth.currentUser?.getIdToken();
             if (!idToken) {
               toast({ variant: "destructive", title: "Authentication Error", description: "Please log in again." });
@@ -481,7 +481,7 @@ function StudentsRegistryContent() {
       const authEmail = `${stu.admissionNumber.trim()}@${domain}`.toLowerCase();
       const contactEmail = stu.email || authEmail;
       const uid = stu.authUid || stu.id;
-
+      
       try {
         await createUserWithEmailAndPassword(provisionAuth, authEmail, newPin);
       } catch (authErr: any) {
@@ -577,9 +577,9 @@ function StudentsRegistryContent() {
             {Object.entries(groupedStudents)
               .sort(([gradeA], [gradeB]) => gradeA.localeCompare(gradeB))
               .map(([grade, students]) => (
-                <AccordionItem
-                  key={grade}
-                  value={grade}
+                <AccordionItem 
+                  key={grade} 
+                  value={grade} 
                   className="border border-slate-100 bg-slate-50/30 rounded-2xl overflow-hidden"
                 >
                   <AccordionTrigger className="hover:no-underline px-6 py-4">
@@ -707,8 +707,8 @@ function StudentsRegistryContent() {
                 <Tabs value={activeStep} onValueChange={setActiveStep} className="w-full">
                   <TabsContent value="identity" className="space-y-6 mt-0">
                     <div className="flex flex-col items-center justify-center p-6 border-2 border-dashed rounded-3xl bg-slate-50/50 mb-6">
-                      <div
-                        className="relative size-32 rounded-2xl bg-white border flex items-center justify-center overflow-hidden shadow-sm group cursor-pointer"
+                      <div 
+                        className="relative size-32 rounded-2xl bg-white border flex items-center justify-center overflow-hidden shadow-sm group cursor-pointer" 
                         onClick={() => photoInputRef.current?.click()}
                         title="Upload from Gallery or Camera"
                       >
@@ -721,12 +721,12 @@ function StudentsRegistryContent() {
                           <Upload className="size-6 text-white" />
                         </div>
                       </div>
-                      <input
-                        type="file"
-                        ref={photoInputRef}
-                        onChange={handlePhotoUpload}
-                        accept="image/*"
-                        className="hidden"
+                      <input 
+                        type="file" 
+                        ref={photoInputRef} 
+                        onChange={handlePhotoUpload} 
+                        accept="image/*" 
+                        className="hidden" 
                       />
                       <p className="mt-3 text-xs font-bold text-muted-foreground uppercase tracking-widest text-center">
                         Digital Portrait (Gallery/Camera)
@@ -788,7 +788,7 @@ function StudentsRegistryContent() {
                           {isNewParent ? "Registry Search" : "Register New Profile"}
                         </Button>
                     </div>
-
+                    
                     {isNewParent ? (
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-6 bg-slate-50 rounded-2xl border-2 border-dashed animate-in fade-in zoom-in-95 duration-200">
                           <div className="space-y-2">
@@ -929,7 +929,7 @@ function StudentsRegistryContent() {
                          )}
                          <input type="file" ref={bulkFileRef} onChange={handleBulkUpload} accept=".csv" className="hidden" />
                       </div>
-
+                      
                       <div className="p-6 rounded-2xl bg-blue-50 border border-blue-100 flex gap-4">
                          <KeyRound className="size-6 text-blue-600 shrink-0" />
                          <div className="space-y-1">

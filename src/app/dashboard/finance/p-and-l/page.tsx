@@ -288,11 +288,18 @@ export default function ProfitAndLossPage() {
     try {
       setIsPrinting(true);
       const instName = institution?.name || "Institution";
-      await printService.printDocument<ProfitLossReportData>({
+      const res = await printService.printDocument<ProfitLossReportData>({
         type: "profit-loss",
         title: `${instName} — Profit & Loss Report (${reportPeriodLabel})`,
         data: authoritativeReportData,
       });
+      if (res?.status === "blocked") {
+        toast({
+          variant: "destructive",
+          title: "Print Blocked by Browser",
+          description: "Your browser or embedded preview blocked the print dialog. Open in a standalone tab or press Ctrl+P / Cmd+P.",
+        });
+      }
     } catch (err) {
       console.error("[ProfitLossPage] Error dispatching print job:", err);
       toast({

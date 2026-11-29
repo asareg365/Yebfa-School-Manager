@@ -66,9 +66,9 @@ export default function HostelManagementPage() {
       batch.set(logRef, {
         tenantId: institutionId,
         studentId: checkInForm.studentId,
-        studentName: `${selectedStudent.firstName} ${selectedStudent.lastName}`,
+        studentName: `${selectedStudent?.firstName} ${selectedStudent?.lastName}`,
         roomId: checkInForm.roomId,
-        roomName: selectedRoom.name,
+        roomName: selectedRoom?.name,
         bedNumber: checkInForm.bedNumber,
         checkInDate: new Date().toISOString().split('T')[0],
         status: "Active",
@@ -76,11 +76,11 @@ export default function HostelManagementPage() {
       })
 
       batch.update(doc(db, "hostels", checkInForm.roomId), {
-        occupiedBeds: (selectedRoom.occupiedBeds || 0) + 1
+        occupiedBeds: (selectedRoom?.occupiedBeds || 0) + 1
       })
 
       await batch.commit()
-      toast({ title: "Check-In Authorized", description: `${selectedStudent.firstName} assigned to ${selectedRoom.name}.` })
+      toast({ title: "Check-In Authorized", description: `${selectedStudent?.firstName} assigned to ${selectedRoom?.name}.` })
       setIsCheckInOpen(false)
     } catch (e: any) { toast({ variant: "destructive", title: "Check-In Failed" }) } finally { setLoading(false) }
   }

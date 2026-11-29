@@ -6,14 +6,14 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import {
-  Plus,
-  Search,
-  FileText,
-  Printer,
-  CheckCircle2,
-  Clock,
-  AlertCircle,
+import { 
+  Plus, 
+  Search, 
+  FileText, 
+  Printer, 
+  CheckCircle2, 
+  Clock, 
+  AlertCircle, 
   Loader2,
   Filter,
   DollarSign,
@@ -47,6 +47,8 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion"
+import { printService } from "@/services/print/printService"
+import { InvoicePrintData, InvoiceLedgerPrintData } from "@/components/print/documents/InvoicePrintDoc"
 
 export default function InvoicingPage() {
   const db = useFirestore()
@@ -56,27 +58,27 @@ export default function InvoicingPage() {
   const [isGenOpen, setIsGenOpen] = useState(false)
   const [isEditOpen, setIsEditOpen] = useState(false)
   const [loading, setLoading] = useState(false)
+  const [isPrinting, setIsPrinting] = useState(false)
   const [searchQuery, setSearchQuery] = useState("")
   const [selectedGrade, setSelectedGrade] = useState("All")
 
   const [selectedInvoice, setSelectedInvoice] = useState<any>(null)
-  const [individualPrintData, setIndividualPrintData] = useState<any>(null)
   const [editForm, setEditForm] = useState({ totalAmount: "" })
 
-  const classesQuery = useMemoFirebase(() =>
-    institutionId ? query(collection(db, "classes"), where("tenantId", "==", institutionId)) : null,
+  const classesQuery = useMemoFirebase(() => 
+    institutionId ? query(collection(db, "classes"), where("tenantId", "==", institutionId)) : null, 
     [db, institutionId]
   )
-  const studentsQuery = useMemoFirebase(() =>
-    institutionId ? query(collection(db, "students"), where("tenantId", "==", institutionId)) : null,
+  const studentsQuery = useMemoFirebase(() => 
+    institutionId ? query(collection(db, "students"), where("tenantId", "==", institutionId)) : null, 
     [db, institutionId]
   )
-  const feesQuery = useMemoFirebase(() =>
-    institutionId ? query(collection(db, "approved_fees"), where("tenantId", "==", institutionId)) : null,
+  const feesQuery = useMemoFirebase(() => 
+    institutionId ? query(collection(db, "approved_fees"), where("tenantId", "==", institutionId)) : null, 
     [db, institutionId]
   )
-  const invoicesQuery = useMemoFirebase(() =>
-    institutionId ? query(collection(db, "invoices"), where("tenantId", "==", institutionId)) : null,
+  const invoicesQuery = useMemoFirebase(() => 
+    institutionId ? query(collection(db, "invoices"), where("tenantId", "==", institutionId)) : null, 
     [db, institutionId]
   )
 
@@ -103,9 +105,9 @@ export default function InvoicingPage() {
       for (const student of students) {
         const mandatoryFees = fees.filter((f: any) => f.category === "Mandatory")
         const total = mandatoryFees.reduce((acc, curr: any) => acc + (curr.defaultAmount || 0), 0)
-
+        
         const invoiceNumber = await generateId('invoices', institution.schoolCode, 'INV');
-
+        
         const invoiceRef = doc(collection(db, "invoices"))
         const invId = invoiceRef.id
 
@@ -172,7 +174,7 @@ export default function InvoicingPage() {
       const batch = writeBatch(db!)
       batch.delete(doc(db!, "invoices", inv.id))
       const ledgerQ = query(
-        collection(db!, "student_ledger"),
+        collection(db!, "student_ledger"), 
         where("tenantId", "==", institutionId),
         where("invoiceId", "==", inv.id)
       )
@@ -190,13 +192,13 @@ export default function InvoicingPage() {
   const handleUpdateInvoice = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!selectedInvoice || !institutionId || loading) return
-
+    
     setLoading(true)
     try {
       const batch = writeBatch(db!)
       const newTotal = parseFloat(editForm.totalAmount)
       const newDue = Math.max(0, newTotal - (selectedInvoice.amountPaid || 0))
-
+      
       batch.update(doc(db!, "invoices", selectedInvoice.id), {
         totalAmount: newTotal,
         amountDue: newDue,
@@ -205,7 +207,7 @@ export default function InvoicingPage() {
       })
 
       const ledgerQ = query(
-        collection(db!, "student_ledger"),
+        collection(db!, "student_ledger"), 
         where("tenantId", "==", institutionId),
         where("invoiceId", "==", selectedInvoice.id)
       )
@@ -222,16 +224,51 @@ export default function InvoicingPage() {
     }
   }
 
-  const handlePrintIndividual = (inv: any) => {
-    setIndividualPrintData(inv)
-    setTimeout(() => {
-      window.print()
-      setIndividualPrintData(null)
-    }, 200)
+  const handlePrintIndividual = async (inv: any) => {
+    if (!inv || isPrinting) return
+    setIsPrinting(true)
+    try {
+      const res = await printService.printDocument<InvoicePrintData>({
+        type: "invoice",
+        title: `Invoice_${inv.invoiceNumber || inv.studentName}`,
+        data: {
+          institution,
+          invoice: {
+            id: inv.id,
+            invoiceNumber: inv.invoiceNumber,
+            studentName: inv.studentName,
+            gradeLevel: inv.gradeLevel,
+            term: inv.term,
+            academicYear: inv.academicYear,
+            totalAmount: inv.totalAmount,
+            amountPaid: inv.amountPaid,
+            amountDue: inv.amountDue,
+            status: inv.status,
+          },
+          generatedDate: new Date().toLocaleDateString(),
+        },
+      })
+      if (res.status === "blocked") {
+        toast({
+          variant: "destructive",
+          title: "Print Blocked by Browser",
+          description: "Your browser or embedded preview blocked the print dialog. Open in a standalone tab or press Ctrl+P / Cmd+P.",
+        })
+      }
+    } catch (err: any) {
+      console.error("[InvoicingPage] Individual bill print failed:", err)
+      toast({
+        variant: "destructive",
+        title: "Print Failed",
+        description: err?.message || "Could not prepare student fee bill for printing.",
+      })
+    } finally {
+      setIsPrinting(false)
+    }
   }
 
   const filteredInvoices = useMemo(() => {
-    return invoices.filter(inv =>
+    return invoices.filter(inv => 
       inv.studentName?.toLowerCase().includes(searchQuery.toLowerCase()) &&
       (selectedGrade === "All" || inv.gradeLevel === selectedGrade)
     ).sort((a:any, b:any) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0))
@@ -247,9 +284,48 @@ export default function InvoicingPage() {
     return groups
   }, [filteredInvoices])
 
-  const handlePrintLedger = () => {
-    setIndividualPrintData(null);
-    setTimeout(() => window.print(), 200);
+  const handlePrintLedger = async () => {
+    if (filteredInvoices.length === 0 || isPrinting) return
+    setIsPrinting(true)
+    try {
+      const res = await printService.printDocument<InvoiceLedgerPrintData>({
+        type: "invoice-ledger",
+        title: `Fee_Ledger_${institution?.currentTerm || "Term_1"}_${institution?.academicYear || "2026_2027"}`,
+        data: {
+          institution,
+          term: institution?.currentTerm || "Term 1",
+          academicYear: institution?.academicYear || "2026/2027",
+          gradeFilter: selectedGrade,
+          invoices: filteredInvoices.map((inv: any) => ({
+            id: inv.id,
+            invoiceNumber: inv.invoiceNumber,
+            studentName: inv.studentName,
+            gradeLevel: inv.gradeLevel,
+            totalAmount: Number(inv.totalAmount || 0),
+            amountPaid: Number(inv.amountPaid || 0),
+            amountDue: Number(inv.amountDue || 0),
+            status: inv.status,
+          })),
+          generatedDate: new Date().toLocaleDateString(),
+        },
+      })
+      if (res.status === "blocked") {
+        toast({
+          variant: "destructive",
+          title: "Print Blocked by Browser",
+          description: "Your browser or embedded preview blocked the print dialog. Open in a standalone tab or press Ctrl+P / Cmd+P.",
+        })
+      }
+    } catch (err: any) {
+      console.error("[InvoicingPage] Ledger print failed:", err)
+      toast({
+        variant: "destructive",
+        title: "Print Failed",
+        description: err?.message || "Could not prepare fee ledger for printing.",
+      })
+    } finally {
+      setIsPrinting(false)
+    }
   }
 
   return (
@@ -260,8 +336,8 @@ export default function InvoicingPage() {
           <p className="text-muted-foreground font-medium text-sm">Strategic term billing for <span className="text-accent font-bold uppercase">{institution?.currentTerm || "Term 1"}</span>.</p>
         </div>
         <div className="flex gap-3">
-          <Button variant="outline" className="h-11 rounded-xl gap-2 font-bold" onClick={handlePrintLedger} disabled={filteredInvoices.length === 0}>
-             <Printer className="size-5" /> Print Full Ledger
+          <Button variant="outline" className="h-11 rounded-xl gap-2 font-bold" onClick={handlePrintLedger} disabled={filteredInvoices.length === 0 || isPrinting}>
+             {isPrinting ? <Loader2 className="size-5 animate-spin" /> : <Printer className="size-5" />} Print Full Ledger
           </Button>
           <Dialog open={isGenOpen} onOpenChange={setIsGenOpen}>
             <DialogTrigger asChild>
@@ -383,136 +459,6 @@ export default function InvoicingPage() {
           </Accordion>
         </CardContent>
       </Card>
-
-      {/* FULL LEDGER PRINT VIEW */}
-      <div id="printable-ledger-report" className={`hidden ${!individualPrintData ? 'print:block' : ''} bg-white p-8`}>
-         <div className="flex justify-between items-start border-b pb-8 mb-8">
-            <div className="flex items-center gap-4">
-               <img
-                  src={institution?.logoUrl || "/logo-icon.png"}
-                  className="size-16 object-contain rounded-xl border border-slate-200 p-1 shadow-sm"
-                  alt="Institution Logo"
-               />
-               <div>
-                  <h1 className="text-2xl font-headline font-black text-primary uppercase tracking-tight">{institution?.name || "System Hub"}</h1>
-                  <p className="text-[10px] font-bold text-muted-foreground uppercase">{institution?.location}</p>
-               </div>
-            </div>
-            <div className="text-right">
-               <h2 className="text-xl font-headline font-bold text-primary">TERM FEE LEDGER</h2>
-               <p className="text-[10px] font-bold text-muted-foreground uppercase">{institution?.currentTerm} • 2026/2027</p>
-               <p className="text-[9px] font-medium text-slate-400 mt-1">Generated: {new Date().toLocaleString()}</p>
-            </div>
-         </div>
-
-         <Table className="border rounded-xl overflow-hidden">
-            <TableHeader className="bg-slate-50">
-               <TableRow>
-                  <TableHead className="font-black text-primary uppercase text-[9px] py-4">Invoice #</TableHead>
-                  <TableHead className="font-black text-primary uppercase text-[9px] py-4">Student Name</TableHead>
-                  <TableHead className="font-black text-primary uppercase text-[9px] py-4">Grade</TableHead>
-                  <TableHead className="font-black text-primary uppercase text-[9px] py-4 text-right">Billed</TableHead>
-                  <TableHead className="font-black text-primary uppercase text-[9px] py-4 text-right">Paid</TableHead>
-                  <TableHead className="font-black text-primary uppercase text-[9px] py-4 text-right">Balance</TableHead>
-               </TableRow>
-            </TableHeader>
-            <TableBody>
-               {filteredInvoices.map((inv: any) => (
-                 <TableRow key={inv.id} className="border-b last:border-none">
-                    <TableCell className="font-mono text-[9px] font-bold text-slate-600">{inv.invoiceNumber}</TableCell>
-                    <TableCell className="font-bold text-[10px] text-primary">{inv.studentName}</TableCell>
-                    <TableCell className="text-[9px] font-medium text-slate-600 uppercase">{inv.gradeLevel}</TableCell>
-                    <TableCell className="text-right text-[10px] font-medium">GH₵ {inv.totalAmount?.toLocaleString()}</TableCell>
-                    <TableCell className="text-right text-[10px] font-bold text-green-600">GH₵ {inv.amountPaid?.toLocaleString()}</TableCell>
-                    <TableCell className="text-right text-[10px] font-black text-primary">GH₵ {inv.amountDue?.toLocaleString()}</TableCell>
-                 </TableRow>
-               ))}
-            </TableBody>
-         </Table>
-      </div>
-
-      {/* INDIVIDUAL BILL PRINT TEMPLATE */}
-      {individualPrintData && (
-        <div id="printable-individual-bill" className="hidden print:block bg-white p-12 space-y-12">
-           <div className="flex justify-between items-start border-b pb-8">
-              <div className="flex items-center gap-4">
-                 <img
-                    src={institution?.logoUrl || "/logo-icon.png"}
-                    className="size-20 object-contain rounded-2xl border border-slate-200 p-1.5 shadow-sm"
-                    alt="Institution Logo"
-                 />
-                 <div>
-                    <h1 className="text-3xl font-headline font-black text-primary uppercase tracking-tighter">{institution?.name || "System Hub"}</h1>
-                    <p className="text-xs font-bold text-muted-foreground uppercase">{institution?.location || "Ahafo Region, Ghana"}</p>
-                 </div>
-              </div>
-              <div className="text-right">
-                 <Badge className="bg-primary text-white border-none font-black text-[10px] uppercase tracking-widest px-4 h-6">Official Bill</Badge>
-                 <p className="text-lg font-mono font-black text-accent mt-2">{individualPrintData.invoiceNumber}</p>
-              </div>
-           </div>
-
-           <div className="grid grid-cols-2 gap-12 bg-slate-50 p-8 rounded-[2rem] border">
-              <div className="space-y-4">
-                 <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Billed To</p>
-                 <p className="text-2xl font-headline font-bold text-primary">{individualPrintData.studentName}</p>
-                 <p className="text-xs font-bold text-accent uppercase">{individualPrintData.gradeLevel}</p>
-              </div>
-              <div className="text-right space-y-4">
-                 <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Academic Cycle</p>
-                 <p className="text-sm font-bold text-primary">{individualPrintData.term}</p>
-                 <p className="text-[10px] font-bold text-muted-foreground">{individualPrintData.academicYear}</p>
-              </div>
-           </div>
-
-           <div className="space-y-6">
-              <h3 className="text-xs font-black uppercase tracking-widest text-primary border-b pb-2 flex items-center gap-2">
-                 <DollarSign className="size-4" /> Statement of Charges
-              </h3>
-              <div className="border rounded-2xl overflow-hidden">
-                 <Table>
-                    <TableHeader className="bg-muted/30">
-                       <TableRow>
-                          <TableHead className="py-4 font-black">DESCRIPTION</TableHead>
-                          <TableHead className="py-4 text-right font-black">AMOUNT</TableHead>
-                       </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                       <TableRow>
-                          <TableCell className="py-6 font-bold text-primary">Terminal Mandatory Fees & Tuition</TableCell>
-                          <TableCell className="py-6 text-right font-black text-lg">GH₵ {individualPrintData.totalAmount?.toLocaleString()}</TableCell>
-                       </TableRow>
-                    </TableBody>
-                 </Table>
-              </div>
-           </div>
-        </div>
-      )}
-
-      <style jsx global>{`
-        @media print {
-          #printable-ledger-report, #printable-individual-bill {
-            position: absolute !important;
-            top: 0 !important;
-            left: 0 !important;
-            width: 100% !important;
-            margin: 0 !important;
-            padding: 0 !important;
-            visibility: visible !important;
-            display: block !important;
-            z-index: 10000 !important;
-          }
-
-          body * {
-            visibility: hidden;
-          }
-
-          #printable-ledger-report, #printable-ledger-report *,
-          #printable-individual-bill, #printable-individual-bill * {
-            visibility: visible !important;
-          }
-        }
-      `}</style>
 
       <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
         <DialogContent className="max-w-md rounded-3xl p-0 overflow-hidden border-none shadow-2xl">

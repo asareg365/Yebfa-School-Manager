@@ -41,6 +41,8 @@ import { Label } from "@/components/ui/label"
 import { Input } from "@/components/ui/input"
 import { Checkbox } from "@/components/ui/checkbox"
 import { ScrollArea } from "@/components/ui/scroll-area"
+import { printService } from "@/services/print/printService"
+import { TimetablePrintData } from "@/components/print/documents/TimetablePrintDoc"
 
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"]
 
@@ -66,6 +68,7 @@ export default function TimetablePage() {
   const [selectedClassId, setSelectedClassId] = useState("")
   const [loading, setLoading] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [isPrinting, setIsPrinting] = useState(false)
   const [isManualOpen, setIsManualOpen] = useState(false)
   const [isConfigOpen, setIsConfigOpen] = useState(false)
   
@@ -230,6 +233,45 @@ export default function TimetablePage() {
     setIsManualOpen(true);
   }
 
+  const handlePrintTimetable = async () => {
+    const activeSlots = aiResult?.schedule || activeTimetable?.slots || []
+    if (!selectedClassId || activeSlots.length === 0 || isPrinting) return
+    setIsPrinting(true)
+    try {
+      const res = await printService.printDocument<TimetablePrintData>({
+        type: "timetable",
+        title: `Timetable_${selectedClass?.name || "Class"}_${currentTerm}`,
+        data: {
+          institution,
+          className: selectedClass?.name || "Class",
+          term: currentTerm,
+          academicYear: institution?.academicYear || "2026/2027",
+          days: DAYS,
+          times: TIMES,
+          breaks: BREAKS,
+          slots: activeSlots,
+          generatedDate: new Date().toLocaleDateString(),
+        },
+      })
+      if (res.status === "blocked") {
+        toast({
+          variant: "destructive",
+          title: "Print Blocked by Browser",
+          description: "Your browser or embedded preview blocked the print dialog. Open in a standalone tab or press Ctrl+P / Cmd+P.",
+        })
+      }
+    } catch (err: any) {
+      console.error("[TimetablePage] Print failed:", err)
+      toast({
+        variant: "destructive",
+        title: "Print Failed",
+        description: err?.message || "Could not prepare timetable for printing.",
+      })
+    } finally {
+      setIsPrinting(false)
+    }
+  }
+
   return (
     <div className="space-y-8 animate-in fade-in duration-500 pb-24">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 no-print">
@@ -238,8 +280,13 @@ export default function TimetablePage() {
           <p className="text-muted-foreground font-medium">Dynamic Grid • <span className="text-accent font-bold uppercase">{currentTerm}</span>.</p>
         </div>
         <div className="flex flex-wrap gap-3">
-          <Button variant="outline" className="h-11 rounded-xl gap-2" onClick={() => window.print()}>
-            <Printer className="size-4" /> Print PDF
+          <Button
+            variant="outline"
+            className="h-11 rounded-xl gap-2"
+            onClick={handlePrintTimetable}
+            disabled={!selectedClassId || (!aiResult && !activeTimetable) || isPrinting}
+          >
+            {isPrinting ? <Loader2 className="size-4 animate-spin" /> : <Printer className="size-4" />} Print PDF
           </Button>
           {!isTeacher && (
             <>
@@ -264,8 +311,8 @@ export default function TimetablePage() {
         </div>
       </div>
 
-      <div className="grid gap-8 lg:grid-cols-4 no-print">
-        <div className="lg:col-span-1 space-y-6">
+      <div className="grid gap-8 lg:grid-cols-4">
+        <div className="lg:col-span-1 space-y-6 no-print">
           <Card className="border-none shadow-xl rounded-3xl overflow-hidden bg-white">
             <CardHeader className="bg-primary text-primary-foreground p-8 shrink-0">
                <CardTitle className="text-2xl font-headline font-bold">Parameters</CardTitle>
@@ -300,7 +347,7 @@ export default function TimetablePage() {
                        </tr>
                     </thead>
                     <tbody>
-                       {TIMES.map((time) => {
+                       {TIMES.map((time: any) => {
                          const breakData = BREAKS[time]
                          if (breakData) {
                            return (
@@ -355,28 +402,6 @@ export default function TimetablePage() {
         </div>
       </div>
 
-      <style jsx global>{`
-        @media print {
-          #printable-timetable-grid {
-            position: absolute !important;
-            top: 0 !important;
-            left: 0 !important;
-            width: 100% !important;
-            visibility: visible !important;
-            display: block !important;
-            z-index: 10000 !important;
-          }
-
-          body * {
-            visibility: hidden;
-          }
-
-          #printable-timetable-grid, #printable-timetable-grid * {
-            visibility: visible !important;
-          }
-        }
-      `}</style>
-
       <Dialog open={isConfigOpen} onOpenChange={setIsConfigOpen}>
         <DialogContent className="max-w-2xl rounded-3xl p-0 overflow-hidden border-none shadow-2xl h-[80vh] flex flex-col">
           <DialogHeader className="p-8 bg-primary text-primary-foreground shrink-0">
@@ -390,14 +415,14 @@ export default function TimetablePage() {
                       <Button variant="outline" size="sm" className="h-8" onClick={() => setConfigForm({...configForm, slots: [...configForm.slots, "00:00 AM"]})}>Add Slot</Button>
                    </div>
                    <div className="grid gap-3 sm:grid-cols-2">
-                      {configForm.slots.map((s, i) => (
+                      {configForm.slots.map((s: any, i: any) => (
                         <div key={i} className="flex gap-2 items-center group">
                            <Input value={s} onChange={e => {
                               const newSlots = [...configForm.slots];
                               newSlots[i] = e.target.value;
                               setConfigForm({...configForm, slots: newSlots});
                             }} className="h-10 rounded-xl" />
-                           <Button variant="ghost" size="icon" className="text-destructive" onClick={() => setConfigForm({...configForm, slots: configForm.slots.filter((_, idx) => idx !== i)})}><Trash2 className="size-4" /></Button>
+                           <Button variant="ghost" size="icon" className="text-destructive" onClick={() => setConfigForm({...configForm, slots: configForm.slots.filter((_: any, idx: any) => idx !== i)})}><Trash2 className="size-4" /></Button>
                         </div>
                       ))}
                    </div>

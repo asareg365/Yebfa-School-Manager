@@ -9,7 +9,7 @@ export default function NotFound() {
         <div className="w-16 h-16 bg-blue-50 dark:bg-blue-950/50 rounded-2xl flex items-center justify-center mx-auto text-blue-600 dark:text-blue-400">
           <FileQuestion className="w-8 h-8" />
         </div>
-
+        
         <div className="space-y-2">
           <h1 className="text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
             404 - Page Not Found

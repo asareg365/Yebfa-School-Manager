@@ -5,14 +5,14 @@ import { useRouter } from "next/navigation"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
-import {
-  ArrowLeft,
-  Loader2,
-  User,
-  Phone,
-  Mail,
-  Briefcase,
-  ShieldCheck,
+import { 
+  ArrowLeft, 
+  Loader2, 
+  User, 
+  Phone, 
+  Mail, 
+  Briefcase, 
+  ShieldCheck, 
   Baby,
   Building2,
   IdCard,
@@ -57,15 +57,15 @@ export default function ParentProfilePage({ params }: { params: Promise<{ id: st
   const { data: parent, loading: pLoading } = useDoc(parentRef)
 
   // Fetch all students for the dropdown
-  const allStudentsQuery = useMemo(() =>
-    institutionId ? query(collection(db, "students"), where("tenantId", "==", institutionId)) : null,
+  const allStudentsQuery = useMemo(() => 
+    institutionId ? query(collection(db, "students"), where("tenantId", "==", institutionId)) : null, 
     [db, institutionId]
   )
   const { data: allStudents = [] } = useCollection(allStudentsQuery)
 
   // Fetch relationships from junction table
-  const relsQuery = useMemo(() =>
-    institutionId ? query(collection(db, "student_parents"), where("tenantId", "==", institutionId), where("parentId", "==", parentId)) : null,
+  const relsQuery = useMemo(() => 
+    institutionId ? query(collection(db, "student_parents"), where("tenantId", "==", institutionId), where("parentId", "==", parentId)) : null, 
     [db, parentId, institutionId]
   )
   const { data: rels = [], loading: relsLoading } = useCollection(relsQuery)
@@ -81,12 +81,12 @@ export default function ParentProfilePage({ params }: { params: Promise<{ id: st
   const handleLinkStudent = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!db || !institutionId || !linkForm.studentId || linkLoading) return
-
+    
     setLinkLoading(true)
     try {
       const batch = writeBatch(db)
       const relId = `${linkForm.studentId}_${parentId}`
-
+      
       batch.set(doc(db, "student_parents", relId), {
         ...linkForm,
         parentId,
@@ -221,7 +221,7 @@ export default function ParentProfilePage({ params }: { params: Promise<{ id: st
                   {rels.length === 0 ? "No linked student data available yet." : "Awaiting AI Data Processing"}
                 </p>
                 <p className="text-[10px] text-muted-foreground leading-relaxed">
-                  {rels.length === 0
+                  {rels.length === 0 
                     ? "Link a student to receive AI-generated academic summaries and recommendations."
                     : "The AI agent is currently analyzing family performance vectors for the 2026 cycle."}
                 </p>
@@ -243,7 +243,7 @@ export default function ParentProfilePage({ params }: { params: Promise<{ id: st
                   <h3 className="text-sm font-bold uppercase tracking-widest text-primary flex items-center gap-2">
                     <Baby className="size-4" /> Linked Wards
                   </h3>
-
+                  
                   <Dialog open={isLinkDialogOpen} onOpenChange={setIsLinkDialogOpen}>
                     <DialogTrigger asChild>
                       <Button variant="outline" size="sm" className="h-8 rounded-lg text-[10px] font-bold uppercase">
@@ -422,7 +422,7 @@ export default function ParentProfilePage({ params }: { params: Promise<{ id: st
           </Tabs>
         </div>
       </div>
-
+      
       <div className="flex justify-center pt-8">
         <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-tighter flex items-center gap-2">
            <ShieldCheck className="size-3 text-green-600" /> Authorized Institutional Audit • 2026 Registry Hub • Global Ecosystem

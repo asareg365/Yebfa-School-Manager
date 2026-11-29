@@ -1,8 +1,6 @@
 "use client";
 
-import React from "react";
-import Image from "next/image";
-import { School } from "lucide-react";
+import React, { useState } from "react";
 
 export interface SchoolSettingsData {
   name?: string;
@@ -26,6 +24,7 @@ interface PrintHeaderProps {
   academicYear?: string;
   term?: string;
   generatedDate?: string;
+  badgeLabel?: string;
 }
 
 export const PrintHeader: React.FC<PrintHeaderProps> = ({
@@ -36,30 +35,37 @@ export const PrintHeader: React.FC<PrintHeaderProps> = ({
   academicYear,
   term,
   generatedDate,
+  badgeLabel = "Official Record",
 }) => {
+  const [imgError, setImgError] = useState(false);
   const schoolName = institution?.name || "Institution";
   const motto = institution?.motto || "";
   const contactParts: string[] = [];
-  
+
   if (institution?.location) contactParts.push(institution.location);
-  if (institution?.address && institution.address !== institution.location) contactParts.push(institution.address);
+  if (institution?.address && institution.address !== institution.location) {
+    contactParts.push(institution.address);
+  }
   if (institution?.phone) contactParts.push(`Tel: ${institution.phone}`);
   const email = institution?.email || institution?.ownerEmail;
   if (email) contactParts.push(`Email: ${email}`);
 
+  const logoSrc = !imgError && institution?.logoUrl ? institution.logoUrl : "/logo-icon.png";
+
   return (
-    <div className="print-header-container border-b-2 border-black pb-4 mb-6">
+    <div className="print-header-container border-b-2 border-black pb-4 mb-6 break-inside-avoid">
       <div className="flex items-start justify-between gap-4">
         {/* School Logo */}
         <div className="shrink-0">
-          <div className="relative size-20 rounded-md overflow-hidden border border-slate-300 bg-white">
-            <Image
-              src={institution?.logoUrl || "/logo-icon.png"}
+          <div className="size-20 rounded-md overflow-hidden border border-slate-300 bg-white flex items-center justify-center p-1">
+            <img
+              src={logoSrc}
               alt={schoolName}
-              fill
-              sizes="80px"
-              className="object-contain p-1"
+              loading="eager"
+              decoding="sync"
               referrerPolicy="no-referrer"
+              onError={() => setImgError(true)}
+              className="w-full h-full object-contain"
             />
           </div>
         </div>
@@ -87,7 +93,7 @@ export const PrintHeader: React.FC<PrintHeaderProps> = ({
             {institution?.schoolCode || "SCH"}
           </span>
           <p className="text-[9px] text-slate-600 mt-1 uppercase font-semibold">
-            Official Audit
+            {badgeLabel}
           </p>
         </div>
       </div>

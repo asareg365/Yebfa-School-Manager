@@ -11,12 +11,15 @@ import Link from "next/link"
 import { Input } from "@/components/ui/input"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { toast } from "@/hooks/use-toast"
+import { printService } from "@/services/print/printService"
+import { IdCardsPrintData } from "@/components/print/documents/IdCardsPrintDoc"
 
 export default function StudentIDCardsPage() {
   const db = useFirestore()
   const { institutionId, institution } = useTenant()
   const [searchQuery, setSearchQuery] = useState("")
   const [updatingId, setUpdatingId] = useState<string | null>(null)
+  const [isPrinting, setIsPrinting] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [targetStudentId, setTargetStudentId] = useState<string | null>(null)
 
@@ -34,8 +37,47 @@ export default function StudentIDCardsPage() {
     ).sort((a, b) => (a.admissionNumber || "").localeCompare(b.admissionNumber || ""))
   }, [students, searchQuery])
 
-  const handlePrint = () => {
-    window.print()
+  const handlePrint = async () => {
+    if (filteredStudents.length === 0 || isPrinting) return
+    setIsPrinting(true)
+    try {
+      const res = await printService.printDocument<IdCardsPrintData>({
+        type: "id-cards",
+        title: `Student_ID_Cards_${institution?.schoolCode || "Registry"}`,
+        data: {
+          institution,
+          cards: filteredStudents.map((stu: any) => {
+            const validity = getValidityDates(stu.createdAt)
+            return {
+              id: stu.id,
+              firstName: stu.firstName,
+              lastName: stu.lastName,
+              gradeLevel: stu.gradeLevel,
+              admissionNumber: stu.admissionNumber,
+              photoUrl: stu.photoUrl || null,
+              issued: validity.issued,
+              expires: validity.expires,
+            }
+          }),
+        },
+      })
+      if (res.status === "blocked") {
+        toast({
+          variant: "destructive",
+          title: "Print Blocked by Browser",
+          description: "Your browser or embedded preview blocked the print dialog. Open in a standalone tab or press Ctrl+P / Cmd+P.",
+        })
+      }
+    } catch (err: any) {
+      console.error("[StudentIDCardsPage] Print failed:", err)
+      toast({
+        variant: "destructive",
+        title: "Print Failed",
+        description: err?.message || "Could not prepare ID cards for printing.",
+      })
+    } finally {
+      setIsPrinting(false)
+    }
   }
 
   const getValidityDates = (stuCreatedAt: any) => {
@@ -123,8 +165,8 @@ export default function StudentIDCardsPage() {
               <Search className="absolute left-3 top-3 size-4 text-muted-foreground" />
               <Input placeholder="Search registry..." className="pl-10 h-11 rounded-xl" value={searchQuery} onChange={e => setSearchQuery(e.target.value)} />
             </div>
-            <Button className="gap-2 bg-primary h-11 px-6 rounded-xl shadow-lg shadow-primary/10 whitespace-nowrap font-bold" onClick={handlePrint}>
-              <Printer className="size-4" /> Print Registry
+            <Button className="gap-2 bg-primary h-11 px-6 rounded-xl shadow-lg shadow-primary/10 whitespace-nowrap font-bold" onClick={handlePrint} disabled={filteredStudents.length === 0 || isPrinting}>
+              {isPrinting ? <Loader2 className="size-4 animate-spin" /> : <Printer className="size-4" />} Print Registry
             </Button>
           </div>
         </div>
@@ -224,325 +266,6 @@ export default function StudentIDCardsPage() {
           </TabsContent>
         </Tabs>
       </div>
-
-      <div className="print-actual-view">
-        <div className="print-grid">
-          {filteredStudents.map((stu: any) => {
-            const validity = getValidityDates(stu.createdAt);
-            return (
-              <div key={stu.id + '_print'} className="print-pair-wrapper">
-                <div className="print-item-wrapper">
-                  <div className="print-id-card">
-                    <div className="print-card-header">
-                      <img src={institution?.logoUrl || "/logo-icon.png"} className="card-logo object-contain" alt="Logo" />
-                      <span className="card-school-name">{institution?.name}</span>
-                    </div>
-                    <div className="print-card-body">
-                      <div className="card-photo-box">
-                        {stu.photoUrl ? <img src={stu.photoUrl} className="card-photo" /> : <div className="card-photo-placeholder" />}
-                      </div>
-                      <div className="card-details">
-                        <h3 className="card-student-name">{stu.firstName} {stu.lastName}</h3>
-                        <p className="card-student-grade">{stu.gradeLevel}</p>
-                        <div className="card-id-block">
-                          <span className="id-label">OFFICIAL REGISTRY ID</span>
-                          <span className="id-value">{stu.admissionNumber}</span>
-                        </div>
-                      </div>
-                    </div>
-                    <div className="print-card-footer">
-                      <div className="footer-validity">
-                        <span>Issued: {validity.issued}</span>
-                        <span>Expires: {validity.expires}</span>
-                      </div>
-                      <span className="footer-status">IDENTITY VERIFIED</span>
-                    </div>
-                  </div>
-                </div>
-                
-                <div className="print-item-wrapper">
-                  <div className="print-id-card print-id-card-back">
-                    <div className="card-back-watermark">
-                       <img src={institution?.logoUrl || "/logo-icon.png"} alt="Watermark" />
-                    </div>
-                    <div className="card-back-content">
-                      <div className="back-security-badge">SECURITY AUTHORIZATION</div>
-                      <div className="back-info-row">
-                        <MapPin className="back-icon" />
-                        <span>{institution?.location}</span>
-                      </div>
-                      <div className="back-info-row">
-                        <Phone className="back-icon" />
-                        <span>{institution?.phone || "Registry Hotline"}</span>
-                      </div>
-                      <p className="back-disclaimer">
-                        Property of {institution?.name}. If found, please return to the school administration.
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-
-      <style jsx global>{`
-        .print-actual-view {
-          display: none;
-        }
-
-        @media print {
-          body * {
-            visibility: hidden;
-          }
-          
-          .print-actual-view, .print-actual-view * {
-            visibility: visible;
-          }
-
-          .print-actual-view {
-            display: block !important;
-            position: absolute;
-            left: 0;
-            top: 0;
-            width: 100%;
-            margin: 0;
-            padding: 0;
-            background: white;
-          }
-
-          .print-grid {
-            display: grid;
-            grid-template-columns: repeat(2, 3.375in);
-            gap: 0.25in;
-            justify-content: center;
-            padding: 0.5in;
-          }
-
-          .print-pair-wrapper {
-            display: contents;
-          }
-
-          .print-item-wrapper {
-            break-inside: avoid;
-            page-break-inside: avoid;
-            margin-bottom: 0.2in;
-          }
-
-          .print-id-card {
-            width: 3.375in;
-            height: 2.125in;
-            border: 0.5pt solid #e2e8f0;
-            border-radius: 12px;
-            padding: 15px;
-            display: flex;
-            flex-direction: column;
-            background: white;
-            color: #1a1f2c;
-            font-family: sans-serif;
-            overflow: hidden;
-            box-sizing: border-box;
-            position: relative;
-          }
-
-          .print-id-card-back {
-            background: #f8fafc;
-            text-align: center;
-            align-items: center;
-            justify-content: center;
-          }
-
-          .card-back-watermark {
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%) scale(5);
-            opacity: 0.03;
-          }
-
-          .card-back-content {
-            position: relative;
-            z-index: 10;
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-            align-items: center;
-          }
-
-          .back-security-badge {
-            font-size: 7px;
-            font-weight: 800;
-            padding: 2px 8px;
-            background: rgba(26, 31, 44, 0.05);
-            border: 0.5pt solid rgba(26, 31, 44, 0.1);
-            border-radius: 10px;
-            margin-bottom: 4px;
-          }
-
-          .back-info-row {
-            display: flex;
-            align-items: center;
-            gap: 4px;
-            font-size: 8px;
-            font-weight: 700;
-            color: #475569;
-            text-transform: uppercase;
-          }
-
-          .back-icon {
-            width: 8px;
-            height: 8px;
-            color: #f59e0b;
-          }
-
-          .back-disclaimer {
-            font-size: 6.5px;
-            color: #64748b;
-            line-height: 1.4;
-            max-width: 80%;
-            margin-top: 5px;
-          }
-
-          .print-card-header {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            border-bottom: 1px solid #f1f5f9;
-            padding-bottom: 8px;
-            margin-bottom: 10px;
-          }
-
-          .card-logo {
-            height: 25px;
-            width: 25px;
-            object-fit: contain;
-          }
-
-          .card-logo-placeholder {
-            height: 25px;
-            width: 25px;
-            background: #1a1f2c;
-            color: white;
-            border-radius: 4px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 10px;
-            font-weight: bold;
-          }
-
-          .card-school-name {
-            font-size: 9px;
-            font-weight: 900;
-            text-transform: uppercase;
-            letter-spacing: -0.01em;
-            white-space: normal;
-            display: -webkit-box;
-            -webkit-line-clamp: 2;
-            -webkit-box-orient: vertical;
-            overflow: hidden;
-            line-height: 1.1;
-          }
-
-          .print-card-body {
-            display: flex;
-            gap: 12px;
-            flex: 1;
-          }
-
-          .card-photo-box {
-            width: 85px;
-            height: 85px;
-            border: 0.5pt solid #e2e8f0;
-            border-radius: 6px;
-            overflow: hidden;
-            background: #f8fafc;
-          }
-
-          .card-photo {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-          }
-
-          .card-photo-placeholder {
-            width: 100%;
-            height: 100%;
-            background: #f1f5f9;
-          }
-
-          .card-details {
-            display: flex;
-            flex-direction: column;
-            justify-content: flex-start;
-            flex: 1;
-            gap: 3px;
-          }
-
-          .card-student-name {
-            font-size: 11px;
-            font-weight: 800;
-            text-transform: uppercase;
-            line-height: 1.1;
-            margin-bottom: 1px;
-          }
-
-          .card-student-grade {
-            font-size: 8px;
-            color: #f59e0b;
-            font-weight: 700;
-            text-transform: uppercase;
-          }
-
-          .card-id-block {
-            margin-top: auto;
-            background: #f8fafc;
-            padding: 4px 6px;
-            border-radius: 4px;
-            border: 0.5pt solid #e2e8f0;
-          }
-
-          .id-label {
-            display: block;
-            font-size: 6px;
-            font-weight: 900;
-            color: #64748b;
-            text-transform: uppercase;
-            letter-spacing: 0.02em;
-          }
-
-          .id-value {
-            font-size: 10px;
-            font-family: monospace;
-            font-weight: 800;
-            color: #1a1f2c;
-          }
-
-          .print-card-footer {
-            margin-top: auto;
-            padding-top: 6px;
-            border-top: 1px solid #f1f5f9;
-            display: flex;
-            justify-content: space-between;
-            align-items: flex-end;
-            font-size: 5px;
-            font-weight: 900;
-            color: #94a3b8;
-            text-transform: uppercase;
-          }
-
-          .footer-validity {
-            display: flex;
-            flex-direction: column;
-            gap: 1px;
-          }
-
-          .footer-status {
-            letter-spacing: 0.05em;
-          }
-        }
-      `}</style>
     </div>
   )
 }

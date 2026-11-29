@@ -14,6 +14,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/components/ui/badge"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { generateExamQuestions, GenerateExamOutput } from "@/ai/flows/generate-exam-questions"
+import { printService } from "@/services/print/printService"
+import { ExamSheetPrintData } from "@/components/print/documents/ExamSheetPrintDoc"
 
 export default function ExaminationCenterPage() {
   const db = useFirestore()
@@ -23,6 +25,7 @@ export default function ExaminationCenterPage() {
   const [selectedSubject, setSelectedSubject] = useState("")
   const [selectedTerm, setSelectedTerm] = useState("")
   const [isSaving, setIsSaving] = useState(false)
+  const [isPrinting, setIsPrinting] = useState(false)
   const [aiLoading, setAiLoading] = useState(false)
   const [aiResult, setAiResult] = useState<GenerateExamOutput | null>(null)
 
@@ -187,14 +190,71 @@ export default function ExaminationCenterPage() {
     }
   }
 
+  const handlePrintMarksheet = async () => {
+    if (!selectedGrade || !selectedSubject || students.length === 0 || isPrinting) return
+    setIsPrinting(true)
+    try {
+      const subName = subjects.find(s => s.id === selectedSubject)?.name || selectedSubject
+      const res = await printService.printDocument<ExamSheetPrintData>({
+        type: "exam-sheet",
+        title: `Exam_Sheet_${selectedGrade}_${subName}_${selectedTerm}`,
+        data: {
+          institution,
+          gradeLevel: selectedGrade,
+          subjectName: subName,
+          term: selectedTerm || institution?.currentTerm || "Term 1",
+          academicYear: institution?.academicYear || "2026/2027",
+          students: students.map((stu: any) => {
+            const s = scores[stu.id] || { ca: "0", exam: "0" }
+            const ca = parseFloat(s.ca) || 0
+            const exam = parseFloat(s.exam) || 0
+            return {
+              id: stu.id,
+              name: `${stu.firstName} ${stu.lastName}`,
+              admissionNumber: stu.admissionNumber,
+              ca,
+              exam,
+              total: ca + exam,
+            }
+          }),
+          generatedDate: new Date().toLocaleDateString(),
+        },
+      })
+      if (res.status === "blocked") {
+        toast({
+          variant: "destructive",
+          title: "Print Blocked by Browser",
+          description: "Your browser or embedded preview blocked the print dialog. Open in a standalone tab or press Ctrl+P / Cmd+P.",
+        })
+      }
+    } catch (err: any) {
+      console.error("[ExaminationCenterPage] Print failed:", err)
+      toast({
+        variant: "destructive",
+        title: "Print Failed",
+        description: err?.message || "Could not prepare examination marksheet for printing.",
+      })
+    } finally {
+      setIsPrinting(false)
+    }
+  }
+
   return (
     <div className="space-y-6 animate-in fade-in duration-500 pb-20">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 no-print">
         <div>
           <h1 className="text-3xl font-headline font-bold text-primary tracking-tight">Examination Center</h1>
           <p className="text-muted-foreground font-medium text-sm">Capturing results for <span className="text-accent font-bold uppercase">{selectedTerm || "Term cycle"}</span>.</p>
         </div>
         <div className="flex flex-wrap gap-3 w-full md:w-auto">
+          <Button
+            variant="outline"
+            className="flex-1 md:flex-none gap-2 h-11 rounded-xl"
+            onClick={handlePrintMarksheet}
+            disabled={!selectedGrade || !selectedSubject || students.length === 0 || isPrinting}
+          >
+            {isPrinting ? <Loader2 className="size-4 animate-spin" /> : <Printer className="size-4" />} Print Marksheet
+          </Button>
           <Button variant="outline" className="flex-1 md:flex-none gap-2 h-11 rounded-xl" onClick={handleAiGenerate} disabled={aiLoading}>
             {aiLoading ? <Loader2 className="size-4 animate-spin" /> : <Bot className="size-4 text-accent" />} AI Assistant
           </Button>
