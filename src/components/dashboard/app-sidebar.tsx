@@ -105,7 +105,8 @@ export function AppSidebar() {
   const isOwner = userRole === "school_owner"
   const isAdmin = userRole === "administrator"
   const isAccountant = userRole === "accountant"
-  const isBursar = userRole === "bursar"\n  const isHeadteacher = userRole === "headteacher"
+  const isBursar = userRole === "bursar"
+  const isHeadteacher = userRole === "headteacher"
   const isTeacher = userRole === "teacher"
   const isParent = userRole === "parent"
   const isStudent = userRole === "student"
@@ -129,13 +130,8 @@ export function AppSidebar() {
         title: "AI Strategic Hub",
         url: "#",
         icon: Cpu,
-        visible: isSuperAdmin || isOwner || isAdmin,
-        items: [
-          { title: "AI Administrator", url: "/dashboard/ai-admin", icon: Bot, visible: true },
-          { title: "Strategic Insights", url: "/dashboard/academic/insights", icon: TrendingUp, visible: true },
-          { title: "Behaviour Analysis", url: "/dashboard/academic/behaviour", icon: Flag, visible: true },
-          { title: "AI Teacher Asst.", url: "/dashboard/academic/ai-assistant", icon: Bot, visible: true },
-        ].filter(i => i.visible),
+        visible: false,
+        items: [],
       },
       {
         title: "Admissions",
@@ -172,7 +168,7 @@ export function AppSidebar() {
         visible: isSuperAdmin || isOwner || isAdmin || isAccountant || isBursar || isTeacher || isHeadteacher,
         items: [
           { title: "Active Enrollment", url: "/dashboard/students", visible: isSuperAdmin || isOwner || isAdmin || isTeacher },
-          { title: "Personal Ledgers", url: "/dashboard/students/accounts", visible: isSuperAdmin || isOwner || isAdmin || isAccountant },
+          { title: "Personal Ledgers", url: "/dashboard/students/accounts", visible: isSuperAdmin || isOwner || isAdmin || isAccountant || isBursar },
           { title: "Daily Attendance", url: "/dashboard/attendance", visible: isSuperAdmin || isOwner || isAdmin || isHeadteacher || isTeacher },
         ].filter(i => i.visible),
       },
@@ -197,13 +193,13 @@ export function AppSidebar() {
         title: "Finance & Treasury",
         url: "#",
         icon: Wallet,
-        visible: isSuperAdmin || isOwner || isAccountant,
+        visible: isSuperAdmin || isOwner || isAccountant || isBursar,
         items: [
-          { title: "Fee Configuration", url: "/dashboard/finance/fees", visible: true },
-          { title: "Invoicing & Billing", url: "/dashboard/finance/invoices", visible: true },
-          { title: "Payment Hub", url: "/dashboard/finance/payments", visible: true },
-          { title: "Expense Tracking", url: "/dashboard/finance/expenses", visible: true },
-          { title: "Profit & Loss", url: "/dashboard/finance/p-and-l", visible: true },
+          { title: "Fee Configuration", url: "/dashboard/finance/fees", visible: isSuperAdmin || isOwner || isAccountant },
+          { title: "Invoicing & Billing", url: "/dashboard/finance/invoices", visible: isSuperAdmin || isOwner || isAdmin || isAccountant || isBursar },
+          { title: "Payment Hub", url: "/dashboard/finance/payments", visible: isSuperAdmin || isOwner || isAdmin || isAccountant || isBursar },
+          { title: "Expense Tracking", url: "/dashboard/finance/expenses", visible: isSuperAdmin || isOwner || isAccountant },
+          { title: "Profit & Loss", url: "/dashboard/finance/p-and-l", visible: isSuperAdmin || isOwner || isAccountant },
           { title: "AI Solvency Forecast", url: "/dashboard/finance/forecast", visible: false },
         ].filter(i => i.visible),
       },
