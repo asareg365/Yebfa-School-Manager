@@ -104,7 +104,8 @@ export function AppSidebar() {
   const isSuperAdmin = userRole === "super_admin"
   const isOwner = userRole === "school_owner"
   const isAdmin = userRole === "administrator"
-  const isAccountant = userRole === "accountant"\n  const isBursar = userRole === "bursar"\n  const isHeadteacher = userRole === "headteacher"
+  const isAccountant = userRole === "accountant"
+  const isBursar = userRole === "bursar"\n  const isHeadteacher = userRole === "headteacher"
   const isTeacher = userRole === "teacher"
   const isParent = userRole === "parent"
   const isStudent = userRole === "student"
@@ -117,7 +118,7 @@ export function AppSidebar() {
       return [
         { title: "Dashboard", url: "/dashboard/parent", icon: LayoutDashboard, visible: true },
         { title: "Announcements", url: "/dashboard/communication", icon: MessageSquare, visible: true },
-        { title: "AI Academic Support", url: "/dashboard/academic/ai-assistant", icon: Bot, visible: true },
+        
       ].filter(i => i.visible)
     }
 
@@ -203,7 +204,7 @@ export function AppSidebar() {
           { title: "Payment Hub", url: "/dashboard/finance/payments", visible: true },
           { title: "Expense Tracking", url: "/dashboard/finance/expenses", visible: true },
           { title: "Profit & Loss", url: "/dashboard/finance/p-and-l", visible: true },
-          { title: "AI Solvency Forecast", url: "/dashboard/finance/forecast", visible: true },
+          { title: "AI Solvency Forecast", url: "/dashboard/finance/forecast", visible: false },
         ].filter(i => i.visible),
       },
       {
