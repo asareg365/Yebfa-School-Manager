@@ -101,20 +101,37 @@ service cloud.firestore {
     // ============================================================
 
     match /users/{userId} {
-
-      allow read: if signedIn();
-
-      allow create: if signedIn();
-
-      allow update:
+      // Users can read their own profile; school administrators can read tenant profiles.
+      allow read:
         if signedIn() &&
         (
           request.auth.uid == userId ||
-          isSuperAdmin()
+          isSuperAdmin() ||
+          (isAdmin() && belongsToUserTenant(resource.data))
         );
 
-      allow delete:
-        if isSuperAdmin();
+      // Profile creation is limited to authenticated school administrators and platform admins.
+      allow create:
+        if signedIn() &&
+        (
+          isSuperAdmin() ||
+          (isAdmin() && belongsToUserTenant(request.resource.data))
+        );
+
+      // A user cannot grant themselves roles or change tenant/account linkage fields.
+      allow update:
+        if isSuperAdmin() ||
+        (
+          signedIn() && request.auth.uid == userId &&
+          request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(["name", "photoURL", "phone", "updatedAt", "lastLoginAt", "fcmTokens"])
+        ) ||
+        (
+          isAdmin() && belongsToUserTenant(resource.data) &&
+          belongsToUserTenant(request.resource.data)
+        );
+
+      allow delete: if isSuperAdmin();
     }
 
 
@@ -334,10 +351,18 @@ service cloud.firestore {
           isParentOf(resource.data)
         );
 
-      // Bursars may view invoices but cannot create, edit, or delete billing records.
-      allow create, update, delete:
+      // Accountants/admins manage billing. Bursars may only post collection totals.
+      allow create, delete:
         if signedIn() && belongsToUserTenant(request.resource.data) &&
         (isSuperAdmin() || isAdmin() || userRole() == "accountant");
+      allow update:
+        if signedIn() && belongsToUserTenant(resource.data) &&
+        (
+          isSuperAdmin() || isAdmin() || userRole() == "accountant" ||
+          (userRole() == "bursar" &&
+           request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(["amountPaid", "amountDue", "status", "updatedAt"]))
+        );
     }
 
 
