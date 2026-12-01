@@ -255,9 +255,6 @@ export default function ExaminationCenterPage() {
           >
             {isPrinting ? <Loader2 className="size-4 animate-spin" /> : <Printer className="size-4" />} Print Marksheet
           </Button>
-          <Button variant="outline" className="flex-1 md:flex-none gap-2 h-11 rounded-xl" onClick={handleAiGenerate} disabled={aiLoading}>
-            {aiLoading ? <Loader2 className="size-4 animate-spin" /> : <Bot className="size-4 text-accent" />} AI Assistant
-          </Button>
           <Button 
             className="flex-1 md:flex-none gap-2 bg-primary h-11 rounded-xl shadow-lg px-6" 
             onClick={handleSaveScores}
