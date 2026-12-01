@@ -498,6 +498,114 @@ service cloud.firestore {
     }
 
 
+
+    // ============================================================
+    // ACADEMIC CONFIGURATION & RECORDS
+    // ============================================================
+
+    function canManageAcademics() {
+      return isSuperAdmin() || isAdmin() || userRole() == "headteacher";
+    }
+
+    function canTeach() {
+      return canManageAcademics() || userRole() == "teacher";
+    }
+
+    match /academic_years/{id} {
+      allow read: if signedIn() && (isSuperAdmin() || belongsToUserTenant(resource.data));
+      allow create, update, delete: if canManageAcademics() && belongsToUserTenant(request.resource.data);
+    }
+    match /terms/{id} {
+      allow read: if signedIn() && (isSuperAdmin() || belongsToUserTenant(resource.data));
+      allow create, update, delete: if canManageAcademics() && belongsToUserTenant(request.resource.data);
+    }
+    match /classes/{id} {
+      allow read: if signedIn() && (isSuperAdmin() || belongsToUserTenant(resource.data));
+      allow create, update, delete: if canManageAcademics() && belongsToUserTenant(request.resource.data);
+    }
+    match /sections/{id} {
+      allow read: if signedIn() && (isSuperAdmin() || belongsToUserTenant(resource.data));
+      allow create, update, delete: if canManageAcademics() && belongsToUserTenant(request.resource.data);
+    }
+    match /subjects/{id} {
+      allow read: if signedIn() && (isSuperAdmin() || belongsToUserTenant(resource.data));
+      allow create, update, delete: if canManageAcademics() && belongsToUserTenant(request.resource.data);
+    }
+    match /teacher_assignments/{id} {
+      allow read: if signedIn() && (isSuperAdmin() || belongsToUserTenant(resource.data));
+      allow create, update, delete: if canManageAcademics() && belongsToUserTenant(request.resource.data);
+    }
+    match /timetables/{id} {
+      allow read: if signedIn() && (isSuperAdmin() || belongsToUserTenant(resource.data));
+      allow create, update, delete: if canManageAcademics() && belongsToUserTenant(request.resource.data);
+    }
+    match /final_reports/{id} {
+      allow read: if signedIn() && (isSuperAdmin() || belongsToUserTenant(resource.data) || isParentOf(resource.data));
+      allow create, update: if canTeach() && belongsToUserTenant(request.resource.data);
+      allow delete: if canManageAcademics() && belongsToUserTenant(resource.data);
+    }
+    match /approved_fees/{id} {
+      allow read: if signedIn() && (isSuperAdmin() || belongsToUserTenant(resource.data));
+      allow create, update, delete: if isSuperAdmin() || (belongsToUserTenant(request.resource.data) && (isAdmin() || userRole() == "accountant"));
+    }
+
+    // ============================================================
+    // FINANCE & PAYROLL
+    // ============================================================
+
+    match /expenditure_vouchers/{id} {
+      allow read: if signedIn() && (isSuperAdmin() || belongsToUserTenant(resource.data));
+      allow create, update, delete: if isSuperAdmin() || (belongsToUserTenant(request.resource.data) && (isAdmin() || userRole() == "accountant"));
+    }
+    match /payroll_records/{id} {
+      allow read: if signedIn() && (isSuperAdmin() || belongsToUserTenant(resource.data) && (isAdmin() || userRole() == "accountant"));
+      allow create, update, delete: if isSuperAdmin() || (belongsToUserTenant(request.resource.data) && (isAdmin() || userRole() == "accountant"));
+    }
+
+    // ============================================================
+    // OPERATIONS & COMMUNICATION
+    // ============================================================
+
+    match /announcements/{id} {
+      allow read: if signedIn() && (isSuperAdmin() || belongsToUserTenant(resource.data));
+      allow create, update, delete: if isSuperAdmin() || (belongsToUserTenant(request.resource.data) && (isAdmin() || userRole() == "headteacher"));
+    }
+    match /notifications/{id} {
+      allow read: if signedIn() && (isSuperAdmin() || belongsToUserTenant(resource.data) && (resource.data.userId == request.auth.uid || isAdmin()));
+      allow create: if signedIn() && (isSuperAdmin() || belongsToUserTenant(request.resource.data));
+      allow update, delete: if signedIn() && (isSuperAdmin() || (belongsToUserTenant(resource.data) && resource.data.userId == request.auth.uid));
+    }
+    match /hostels/{id} {
+      allow read: if signedIn() && (isSuperAdmin() || belongsToUserTenant(resource.data));
+      allow create, update, delete: if isSuperAdmin() || (belongsToUserTenant(request.resource.data) && isAdmin());
+    }
+    match /hostel_logs/{id} {
+      allow read: if signedIn() && (isSuperAdmin() || belongsToUserTenant(resource.data));
+      allow create: if signedIn() && (isSuperAdmin() || belongsToUserTenant(request.resource.data) && isAdmin());
+      allow update, delete: if isSuperAdmin() || (belongsToUserTenant(resource.data) && isAdmin());
+    }
+    match /inventory/{id} {
+      allow read: if signedIn() && (isSuperAdmin() || belongsToUserTenant(resource.data));
+      allow create, update, delete: if isSuperAdmin() || (belongsToUserTenant(request.resource.data) && isAdmin());
+    }
+    match /vehicles/{id} {
+      allow read: if signedIn() && (isSuperAdmin() || belongsToUserTenant(resource.data));
+      allow create, update, delete: if isSuperAdmin() || (belongsToUserTenant(request.resource.data) && isAdmin());
+    }
+    match /routes/{id} {
+      allow read: if signedIn() && (isSuperAdmin() || belongsToUserTenant(resource.data));
+      allow create, update, delete: if isSuperAdmin() || (belongsToUserTenant(request.resource.data) && isAdmin());
+    }
+    match /library_books/{id} {
+      allow read: if signedIn() && (isSuperAdmin() || belongsToUserTenant(resource.data));
+      allow create, update, delete: if isSuperAdmin() || (belongsToUserTenant(request.resource.data) && (isAdmin() || userRole() == "librarian"));
+    }
+    match /library_transactions/{id} {
+      allow read: if signedIn() && (isSuperAdmin() || belongsToUserTenant(resource.data));
+      allow create, update: if isSuperAdmin() || (belongsToUserTenant(request.resource.data) && (isAdmin() || userRole() == "librarian"));
+      allow delete: if isSuperAdmin() || (belongsToUserTenant(resource.data) && isAdmin());
+    }
+
     // ============================================================
     // DEFAULT DENY
     // Every application collection must have an explicit rule above.
