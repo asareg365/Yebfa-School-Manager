@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { adminAuth, adminDb } from "@/lib/firebase-admin";
 import { FieldValue } from "firebase-admin/firestore";
+import { roleFromDesignation } from "@/lib/rbac";
 
 const SUPER_ADMIN_EMAILS = [
   "asareg365@gmail.com",
@@ -8,13 +9,6 @@ const SUPER_ADMIN_EMAILS = [
   "frankyeb@gmail.com"
 ];
 
-function resolveSystemRole(designation?: string): string {
-  const d = (designation || "").toLowerCase().trim();
-  if (d === "head teacher" || d === "administrator" || d === "principal") return "administrator";
-  if (d === "accountant") return "accountant";
-  if (d === "librarian") return "librarian";
-  return "teacher";
-}
 
 export async function POST(request: Request) {
   try {
@@ -161,7 +155,7 @@ export async function POST(request: Request) {
         });
       }
 
-      const role = resolveSystemRole(staffData.designation);
+      const role = roleFromDesignation(staffData.designation || "Teacher");
       const staffUserData = {
         uid: verifiedUid,
         name: `${staffData.firstName || ""} ${staffData.lastName || ""}`.trim() || "Staff Member",
