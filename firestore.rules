@@ -223,12 +223,19 @@ service cloud.firestore {
         if signedIn() &&
         (
           isSuperAdmin() ||
-          belongsToUserTenant(resource.data) ||
+          (belongsToUserTenant(resource.data) &&
+            (isAdmin() || userRole() == "accountant" || userRole() == "headteacher")) ||
           resource.data.authUid == request.auth.uid
         );
 
       allow get:
-        if true;
+        if signedIn() &&
+        (
+          isSuperAdmin() ||
+          resource.data.authUid == request.auth.uid ||
+          (belongsToUserTenant(resource.data) &&
+            (isAdmin() || userRole() == "accountant" || userRole() == "headteacher"))
+        );
 
       allow create:
         if signedIn() &&
