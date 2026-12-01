@@ -19,7 +19,10 @@ export interface TenantContextType {
   isOwner: boolean;
   isAdmin: boolean;
   isTeacher: boolean;
-  isAccountant: boolean;\n  isBursar: boolean;\n  isHeadteacher: boolean;\n  isLibrarian: boolean;
+  isAccountant: boolean;
+  isBursar: boolean;
+  isHeadteacher: boolean;
+  isLibrarian: boolean;
   isParent: boolean;
   isStudent: boolean;
   loading: boolean;
@@ -47,7 +50,10 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
   const isOwner = role === 'school_owner';
   const isAdmin = role === 'administrator' || isOwner || isSuperAdmin;
   const isTeacher = role === 'teacher';
-  const isAccountant = role === 'accountant';\n  const isBursar = role === 'bursar';\n  const isHeadteacher = role === 'headteacher';\n  const isLibrarian = role === 'librarian';
+  const isAccountant = role === 'accountant';
+  const isBursar = role === 'bursar';
+  const isHeadteacher = role === 'headteacher';
+  const isLibrarian = role === 'librarian';
   const isParent = role === 'parent';
   const isStudent = role === 'student';
 
@@ -141,7 +147,10 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
     isOwner,
     isAdmin,
     isTeacher,
-    isAccountant,\n    isBursar,\n    isHeadteacher,\n    isLibrarian,
+    isAccountant,
+    isBursar,
+    isHeadteacher,
+    isLibrarian,
     isParent,
     isStudent,
     loading: authLoading || profileLoading || (!!authoritativeTenantId && instLoading),
