@@ -334,13 +334,10 @@ service cloud.firestore {
           isParentOf(resource.data)
         );
 
+      // Bursars may view invoices but cannot create, edit, or delete billing records.
       allow create, update, delete:
-        if signedIn() &&
-        (
-          isSuperAdmin() ||
-          isAdmin() ||
-          userRole() == "accountant"
-        );
+        if signedIn() && belongsToUserTenant(request.resource.data) &&
+        (isSuperAdmin() || isAdmin() || userRole() == "accountant");
     }
 
 
@@ -358,13 +355,13 @@ service cloud.firestore {
           isParentOf(resource.data)
         );
 
-      allow create, update, delete:
-        if signedIn() &&
-        (
-          isSuperAdmin() ||
-          isAdmin() ||
-          userRole() == "accountant"
-        );
+      // Bursars may record collections; only finance controllers may amend or reverse them.
+      allow create:
+        if signedIn() && belongsToUserTenant(request.resource.data) &&
+        (isSuperAdmin() || isAdmin() || userRole() == "accountant" || userRole() == "bursar");
+      allow update, delete:
+        if signedIn() && belongsToUserTenant(resource.data) &&
+        (isSuperAdmin() || isAdmin() || userRole() == "accountant");
     }
 
 
@@ -382,13 +379,13 @@ service cloud.firestore {
           isParentOf(resource.data)
         );
 
-      allow create, update, delete:
-        if signedIn() &&
-        (
-          isSuperAdmin() ||
-          isAdmin() ||
-          userRole() == "accountant"
-        );
+      // Bursars can post collections to the student ledger but cannot alter existing entries.
+      allow create:
+        if signedIn() && belongsToUserTenant(request.resource.data) &&
+        (isSuperAdmin() || isAdmin() || userRole() == "accountant" || userRole() == "bursar");
+      allow update, delete:
+        if signedIn() && belongsToUserTenant(resource.data) &&
+        (isSuperAdmin() || isAdmin() || userRole() == "accountant");
     }
 
 
@@ -502,41 +499,14 @@ service cloud.firestore {
 
 
     // ============================================================
-    // GLOBAL TENANT RULE
+    // DEFAULT DENY
+    // Every application collection must have an explicit rule above.
+    // Firestore combines overlapping allows, so no tenant-wide catch-all
+    // is permitted here.
     // ============================================================
 
-    match /{collectionName}/{docId} {
-
-      allow read:
-        if signedIn() &&
-        (
-          isSuperAdmin() ||
-          belongsToUserTenant(resource.data)
-        );
-
-      allow create:
-        if signedIn() &&
-        (
-          isSuperAdmin() ||
-          belongsToUserTenant(request.resource.data)
-        );
-
-      allow update:
-        if signedIn() &&
-        (
-          isSuperAdmin() ||
-          belongsToUserTenant(request.resource.data)
-        );
-
-      allow delete:
-        if signedIn() &&
-        (
-          isSuperAdmin() ||
-          (
-            belongsToUserTenant(resource.data) &&
-            isAdmin()
-          )
-        );
+    match /{document=**} {
+      allow read, write: if false;
     }
   }
 }
