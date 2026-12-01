@@ -143,7 +143,7 @@ export function AppSidebar() {
         title: "Academic Foundation",
         url: "#",
         icon: School,
-        visible: isSuperAdmin || isOwner || isAdmin || isTeacher,
+        visible: isSuperAdmin || isOwner || isAdmin || isHeadteacher || isTeacher,
         items: [
           { title: "Academic Cycle", url: "/dashboard/academic?tab=cycle", visible: isSuperAdmin || isOwner || isAdmin },
           { title: "Classes & Sections", url: "/dashboard/academic?tab=classes", visible: isSuperAdmin || isOwner || isAdmin },
@@ -157,7 +157,7 @@ export function AppSidebar() {
         icon: Briefcase,
         visible: (isSuperAdmin || isOwner || isAdmin || isAccountant) && !isTeacher,
         items: [
-          { title: "Staff Directory", url: "/dashboard/staff", visible: true },
+          { title: "Staff Directory", url: "/dashboard/staff", visible: isSuperAdmin || isOwner || isAdmin },
           { title: "Payroll Processor", url: "/dashboard/finance/payroll", visible: isSuperAdmin || isOwner || isAccountant },
         ].filter(i => i.visible),
       },
@@ -182,7 +182,7 @@ export function AppSidebar() {
         title: "Academic Analysis",
         url: "#",
         icon: FileText,
-        visible: isSuperAdmin || isOwner || isAdmin || isTeacher,
+        visible: isSuperAdmin || isOwner || isAdmin || isHeadteacher || isTeacher,
         items: [
           { title: "Exams Hub", url: "/dashboard/exams", visible: true },
           { title: "Student Reports", url: "/dashboard/reports", visible: true },
