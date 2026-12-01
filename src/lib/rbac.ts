@@ -27,7 +27,8 @@ const ROUTE_ACCESS: Record<string, SystemRole[]> = {
   "/dashboard/admissions": ["super_admin", "school_owner", "administrator"],
   "/dashboard/students": ["super_admin", "school_owner", "administrator", "headteacher", "teacher"],
   "/dashboard/students/accounts": ["super_admin", "school_owner", "administrator", "accountant", "bursar"],
-  "/dashboard/parents": ["super_admin", "school_owner", "administrator"],\n  "/dashboard/parent": ["parent", "student"],
+  "/dashboard/parents": ["super_admin", "school_owner", "administrator"],
+  "/dashboard/parent": ["parent", "student"],
   "/dashboard/finance/fees": ["super_admin", "school_owner", "accountant"],
   "/dashboard/finance/invoices": ["super_admin", "school_owner", "administrator", "accountant", "bursar"],
   "/dashboard/finance/payments": ["super_admin", "school_owner", "administrator", "accountant", "bursar"],
@@ -40,13 +41,13 @@ const ROUTE_ACCESS: Record<string, SystemRole[]> = {
   "/dashboard/exams": ["super_admin", "school_owner", "administrator", "headteacher", "teacher"],
   "/dashboard/reports": ["super_admin", "school_owner", "administrator", "headteacher", "teacher"],
   "/dashboard/analytics": ["super_admin", "school_owner", "administrator", "headteacher"],
-  "/dashboard/library": ["super_admin", "school_owner", "administrator", "librarian", "teacher", "student"],\n  "/dashboard/logs": ["super_admin", "school_owner", "administrator"],
+  "/dashboard/library": ["super_admin", "school_owner", "administrator", "librarian", "teacher", "student"],
+  "/dashboard/logs": ["super_admin", "school_owner", "administrator"],
   "/dashboard/inventory": ["super_admin", "school_owner", "administrator"],
   "/dashboard/transport": ["super_admin", "school_owner", "administrator"],
   "/dashboard/hostels": ["super_admin", "school_owner", "administrator"],
   "/dashboard/settings": ["super_admin", "school_owner", "administrator"],
   "/dashboard/communication": ["super_admin", "school_owner", "administrator", "headteacher", "accountant", "bursar", "teacher", "librarian", "parent", "student"],
-  "/dashboard/parent": ["parent", "student"],
 };
 
 export function canAccessDashboardRoute(role: string, pathname: string): boolean {
