@@ -84,9 +84,14 @@ export default function DashboardLayout({
 
   useEffect(() => {
     if (!authLoading && !user) {
-      router.push('/login');
+      router.replace('/login');
+      return;
     }
-  }, [user, authLoading, router]);
+    if (!authLoading && !tenantLoading && user && profile && !canAccessDashboardRoute(profile.role, pathname)) {
+      const fallback = profile.role === 'parent' || profile.role === 'student' ? '/dashboard/parent' : '/dashboard';
+      if (pathname !== fallback) router.replace(fallback);
+    }
+  }, [user, profile, authLoading, tenantLoading, pathname, router]);
 
   const trialDaysLeft = useMemo(() => {
     if (!institution?.createdAt) return null;
