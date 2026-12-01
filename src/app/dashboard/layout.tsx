@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState, useMemo, useCallback, useRef } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, usePathname } from 'next/navigation';\nimport { canAccessDashboardRoute } from '@/lib/rbac';
 import { useUser, useFirestore, useDoc, useCollection, useAuth, useTenant } from "@/firebase";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/dashboard/app-sidebar";
@@ -28,7 +28,7 @@ export default function DashboardLayout({
   const { user, loading: authLoading } = useUser();
   const auth = useAuth();
   const db = useFirestore();
-  const router = useRouter();
+  const router = useRouter();\n  const pathname = usePathname();
   const idleTimerRef = useRef<NodeJS.Timeout | null>(null);
 
   const {
