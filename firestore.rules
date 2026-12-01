@@ -115,7 +115,13 @@ service cloud.firestore {
         if signedIn() &&
         (
           isSuperAdmin() ||
-          (isAdmin() && belongsToUserTenant(request.resource.data))
+          (isAdmin() && belongsToUserTenant(request.resource.data)) ||
+          (
+            request.auth.uid == userId &&
+            request.resource.data.role == "school_owner" &&
+            request.resource.data.tenantId is string &&
+            getAfter(/databases/$(database)/documents/institutions/$(request.resource.data.tenantId)).data.ownerUid == request.auth.uid
+          )
         );
 
       // A user cannot grant themselves roles or change tenant/account linkage fields.
@@ -228,7 +234,11 @@ service cloud.firestore {
         if signedIn() &&
         (
           isSuperAdmin() ||
-          isAdmin()
+          isAdmin() ||
+          (
+            request.resource.data.authUid == request.auth.uid &&
+            getAfter(/databases/$(database)/documents/institutions/$(request.resource.data.tenantId)).data.ownerUid == request.auth.uid
+          )
         );
 
       allow update:
