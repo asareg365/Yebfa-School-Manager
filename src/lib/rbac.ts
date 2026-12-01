@@ -50,9 +50,17 @@ const ROUTE_ACCESS: Record<string, SystemRole[]> = {
   "/dashboard/communication": ["super_admin", "school_owner", "administrator", "headteacher", "accountant", "bursar", "teacher", "librarian", "parent", "student"],
 };
 
+function normalizeStoredRole(role: string): string {
+  const normalized = role.trim().toLowerCase().replace(/[ -]+/g, "_");
+  if (normalized === "admin") return "administrator";
+  if (normalized === "principal" || normalized === "head_teacher") return "headteacher";
+  return normalized;
+}
+
 export function canAccessDashboardRoute(role: string, pathname: string): boolean {
-  if (!role || role === "guest") return false;
-  if (role === "super_admin" || role === "school_owner") return true;
+  const normalizedRole = normalizeStoredRole(role || "");
+  if (!normalizedRole || normalizedRole === "guest") return false;
+  if (normalizedRole === "super_admin" || normalizedRole === "school_owner") return true;
   if (
     pathname === "/dashboard/ai-admin" ||
     pathname.startsWith("/dashboard/academic/ai-assistant") ||
@@ -63,7 +71,7 @@ export function canAccessDashboardRoute(role: string, pathname: string): boolean
   const match = Object.entries(ROUTE_ACCESS)
     .sort(([a], [b]) => b.length - a.length)
     .find(([route]) => pathname === route || pathname.startsWith(route + "/"));
-  if (match) return match[1].includes(role as SystemRole);
-  if (pathname === "/dashboard" || pathname === "/dashboard/") return !["parent", "student"].includes(role);
+  if (match) return match[1].includes(normalizedRole as SystemRole);
+  if (pathname === "/dashboard" || pathname === "/dashboard/") return !["parent", "student"].includes(normalizedRole);
   return false;
 }
