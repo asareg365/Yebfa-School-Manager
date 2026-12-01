@@ -35,7 +35,8 @@ import { initializeApp, deleteApp } from "firebase/app"
 import { getAuth, createUserWithEmailAndPassword, signOut } from "firebase/auth"
 import { firebaseConfig } from "@/firebase/config"
 import { normalizeSecurityPhone, getInstitutionEmailDomain } from "@/lib/identity-service"
-import { generateId } from "@/lib/id-generator"\nimport { roleFromDesignation } from "@/lib/rbac"
+import { generateId } from "@/lib/id-generator"
+import { roleFromDesignation } from "@/lib/rbac"
 
 export default function StaffHRPage() {
   const db = useFirestore()
