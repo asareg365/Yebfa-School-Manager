@@ -60,7 +60,7 @@ function normalizeStoredRole(role: string): string {
 export function canAccessDashboardRoute(role: string, pathname: string): boolean {
   const normalizedRole = normalizeStoredRole(role || "");
   if (!normalizedRole || normalizedRole === "guest") return false;
-  if (normalizedRole === "super_admin" || normalizedRole === "school_owner") return true;
+  // Temporarily disable AI pages for every role, including platform and school owners.
   if (
     pathname === "/dashboard/ai-admin" ||
     pathname.startsWith("/dashboard/academic/ai-assistant") ||
@@ -68,6 +68,7 @@ export function canAccessDashboardRoute(role: string, pathname: string): boolean
     pathname.startsWith("/dashboard/academic/behaviour") ||
     pathname.startsWith("/dashboard/finance/forecast")
   ) return false;
+  if (normalizedRole === "super_admin" || normalizedRole === "school_owner") return true;
   const match = Object.entries(ROUTE_ACCESS)
     .sort(([a], [b]) => b.length - a.length)
     .find(([route]) => pathname === route || pathname.startsWith(route + "/"));
