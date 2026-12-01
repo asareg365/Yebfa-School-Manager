@@ -104,13 +104,13 @@ export function AppSidebar() {
   const isSuperAdmin = userRole === "super_admin"
   const isOwner = userRole === "school_owner"
   const isAdmin = userRole === "administrator"
-  const isAccountant = userRole === "accountant"
+  const isAccountant = userRole === "accountant"\n  const isBursar = userRole === "bursar"\n  const isHeadteacher = userRole === "headteacher"
   const isTeacher = userRole === "teacher"
   const isParent = userRole === "parent"
   const isStudent = userRole === "student"
   const isLibrarian = userRole === "librarian"
 
-  const isStaff = isTeacher || isAdmin || isOwner || isAccountant || isLibrarian
+  const isStaff = isTeacher || isAdmin || isOwner || isAccountant || isBursar || isHeadteacher || isLibrarian
 
   const navigation = React.useMemo(() => {
     if (isParent || isStudent) {
@@ -161,18 +161,18 @@ export function AppSidebar() {
         visible: (isSuperAdmin || isOwner || isAdmin || isAccountant) && !isTeacher,
         items: [
           { title: "Staff Directory", url: "/dashboard/staff", visible: true },
-          { title: "Payroll Processor", url: "/dashboard/finance/payroll", visible: true },
+          { title: "Payroll Processor", url: "/dashboard/finance/payroll", visible: isSuperAdmin || isOwner || isAccountant },
         ].filter(i => i.visible),
       },
       {
         title: "Student Registry",
         url: "#",
         icon: GraduationCap,
-        visible: isSuperAdmin || isOwner || isAdmin || isAccountant || isTeacher,
+        visible: isSuperAdmin || isOwner || isAdmin || isAccountant || isBursar || isTeacher || isHeadteacher,
         items: [
           { title: "Active Enrollment", url: "/dashboard/students", visible: isSuperAdmin || isOwner || isAdmin || isTeacher },
           { title: "Personal Ledgers", url: "/dashboard/students/accounts", visible: isSuperAdmin || isOwner || isAdmin || isAccountant },
-          { title: "Daily Attendance", url: "/dashboard/attendance", visible: isSuperAdmin || isOwner || isAdmin || isTeacher },
+          { title: "Daily Attendance", url: "/dashboard/attendance", visible: isSuperAdmin || isOwner || isAdmin || isHeadteacher || isTeacher },
         ].filter(i => i.visible),
       },
       {
@@ -221,7 +221,7 @@ export function AppSidebar() {
       { title: "Communication", url: "/dashboard/communication", icon: MessageSquare, visible: true },
       { title: "Settings", url: "/dashboard/settings", icon: Settings, visible: isSuperAdmin || isOwner || isAdmin },
     ].filter(item => item.visible)
-  }, [userRole, isSuperAdmin, isOwner, isAdmin, isAccountant, isTeacher, isParent, isStudent, isLibrarian, isStaff])
+  }, [userRole, isSuperAdmin, isOwner, isAdmin, isAccountant, isBursar, isHeadteacher, isTeacher, isParent, isStudent, isLibrarian, isStaff])
 
   if (!mounted) return (
     <Sidebar collapsible="icon" className="border-r border-border/40">
