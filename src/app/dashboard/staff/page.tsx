@@ -35,7 +35,7 @@ import { initializeApp, deleteApp } from "firebase/app"
 import { getAuth, createUserWithEmailAndPassword, signOut } from "firebase/auth"
 import { firebaseConfig } from "@/firebase/config"
 import { normalizeSecurityPhone, getInstitutionEmailDomain } from "@/lib/identity-service"
-import { generateId } from "@/lib/id-generator"
+import { generateId } from "@/lib/id-generator"\nimport { roleFromDesignation } from "@/lib/rbac"
 
 export default function StaffHRPage() {
   const db = useFirestore()
@@ -151,7 +151,7 @@ export default function StaffHRPage() {
           name: `${staffForm.firstName} ${staffForm.lastName}`,
           email: contactEmail,
           authEmail: authEmail,
-          role: resolveSystemRole(staffForm.designation),
+          role: roleFromDesignation(staffForm.designation),
           tenantId: institutionId,
           institutionId: institutionId,
           institutionName: institution?.name || "Academic Hub",
