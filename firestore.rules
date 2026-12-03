@@ -282,10 +282,15 @@ service cloud.firestore {
         );
 
       allow get:
-        if true;
+        if signedIn() &&
+        (
+          isSuperAdmin() ||
+          belongsToUserTenant(resource.data) ||
+          resource.data.authUid == request.auth.uid
+        );
 
       allow create:
-        if signedIn() &&
+        if signedIn() && belongsToUserTenant(request.resource.data) &&
         (
           isSuperAdmin() ||
           isAdmin() ||
@@ -369,8 +374,11 @@ service cloud.firestore {
         );
 
       // Accountants/admins manage billing. Bursars may only post collection totals.
-      allow create, delete:
+      allow create:
         if signedIn() && belongsToUserTenant(request.resource.data) &&
+        (isSuperAdmin() || isAdmin() || userRole() == "accountant");
+      allow delete:
+        if signedIn() && belongsToUserTenant(resource.data) &&
         (isSuperAdmin() || isAdmin() || userRole() == "accountant");
       allow update:
         if signedIn() && belongsToUserTenant(resource.data) &&
@@ -555,7 +563,8 @@ service cloud.firestore {
 
     match /academic_years/{id} {
       allow read: if signedIn() && (isSuperAdmin() || belongsToUserTenant(resource.data));
-      allow create, update, delete: if canManageAcademics() && belongsToUserTenant(request.resource.data);
+      allow create, update: if canManageAcademics() && belongsToUserTenant(request.resource.data);
+      allow delete: if canManageAcademics() && belongsToUserTenant(resource.data);
     }
     match /terms/{id} {
       allow read: if signedIn() && (isSuperAdmin() || belongsToUserTenant(resource.data));
@@ -587,8 +596,9 @@ service cloud.firestore {
       allow delete: if canManageAcademics() && belongsToUserTenant(resource.data);
     }
     match /approved_fees/{id} {
-      allow read: if signedIn() && (isSuperAdmin() || belongsToUserTenant(resource.data));
-      allow create, update, delete: if isSuperAdmin() || (belongsToUserTenant(request.resource.data) && (isAdmin() || userRole() == "accountant"));
+      allow read: if signedIn() && (isSuperAdmin() || (belongsToUserTenant(resource.data) && (isAdmin() || userRole() == "accountant")));
+      allow create, update: if isSuperAdmin() || (belongsToUserTenant(request.resource.data) && (isAdmin() || userRole() == "accountant"));
+      allow delete: if isSuperAdmin() || (belongsToUserTenant(resource.data) && (isAdmin() || userRole() == "accountant"));
     }
 
     // ============================================================
