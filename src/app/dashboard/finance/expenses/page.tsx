@@ -18,7 +18,7 @@ import { FirestorePermissionError } from "@/firebase/errors"
 
 export default function ExpensesPage() {
   const db = useFirestore()
-  const { institutionId } = useTenant()
+  const { institutionId, profile } = useTenant()
   const [loading, setLoading] = useState(false)
   const [isVoucherOpen, setIsVoucherOpen] = useState(false)
   const [voucherForm, setVoucherForm] = useState({ category: "Utilities", amount: "", description: "" })
@@ -61,6 +61,10 @@ export default function ExpensesPage() {
         setLoading(false)
       })
   }
+
+  const canManageExpenses = ["super_admin", "school_owner", "administrator", "accountant"].includes(profile?.role || "")
+
+  if (!canManageExpenses) return <div className="p-12 text-center font-bold text-muted-foreground">You are not authorized to access expense records.</div>
 
   const totalSpend = expenses?.reduce((acc, curr: any) => acc + (parseFloat(curr.amount) || 0), 0) || 0
 
