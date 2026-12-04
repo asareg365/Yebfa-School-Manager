@@ -147,23 +147,36 @@ service cloud.firestore {
 
     match /institutions/{instId} {
 
-      allow read: if true;
+      // Institution details are available only to authenticated members of
+      // that institution, its registered owner, or platform administrators.
+      allow get, list:
+        if signedIn() &&
+        (
+          isSuperAdmin() ||
+          resource.data.ownerUid == request.auth.uid ||
+          instId == userTenant()
+        );
 
-      allow create: if true;
+      // Registration creates the owner account first, then provisions the
+      // institution and linked owner/staff documents in one batch.
+      allow create:
+        if signedIn() &&
+        request.resource.data.ownerUid == request.auth.uid &&
+        request.resource.data.tenantId == instId;
 
+      // School owners/admins may update their own institution but cannot
+      // transfer ownership or change its tenant identity.
       allow update:
         if isSuperAdmin() ||
         (
           signedIn() &&
           instId == userTenant() &&
-          (
-            isOwner() ||
-            isAdmin()
-          )
+          (isOwner() || isAdmin()) &&
+          request.resource.data.ownerUid == resource.data.ownerUid &&
+          request.resource.data.tenantId == resource.data.tenantId
         );
 
-      allow delete:
-        if isSuperAdmin();
+      allow delete: if isSuperAdmin();
     }
 
 
