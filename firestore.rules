@@ -518,10 +518,25 @@ service cloud.firestore {
     // COUNTERS
     // ============================================================
 
-    match /counters/{counterId} {
+    function canUseInstitutionCounter(counterId, data) {
+      return signedIn() &&
+        (
+          isSuperAdmin() ||
+          (
+            userTenant() != "NONE" &&
+            data.shortCode != null &&
+            get(/databases/$(database)/documents/institutions/$(userTenant())).data.schoolCode == data.shortCode &&
+            counterId.matches(data.shortCode + "_.*") &&
+            (isAdmin() || userRole() == "accountant" || userRole() == "headteacher" || userRole() == "teacher")
+          )
+        );
+    }
 
-      allow read, write:
-        if signedIn();
+    match /counters/{counterId} {
+      allow get: if signedIn() && canUseInstitutionCounter(counterId, resource.data);
+      allow list: if false;
+      allow create, update: if canUseInstitutionCounter(counterId, request.resource.data);
+      allow delete: if isSuperAdmin();
     }
 
 
