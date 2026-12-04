@@ -527,7 +527,7 @@ service cloud.firestore {
             data.shortCode != null &&
             get(/databases/$(database)/documents/institutions/$(userTenant())).data.schoolCode == data.shortCode &&
             counterId.matches(data.shortCode + "_.*") &&
-            (isAdmin() || userRole() == "accountant" || userRole() == "headteacher" || userRole() == "teacher")
+            (isAdmin() || userRole() == "accountant" || userRole() == "bursar" || userRole() == "headteacher" || userRole() == "teacher")
           )
         );
     }
@@ -640,7 +640,7 @@ service cloud.firestore {
     // ============================================================
 
     match /expenditure_vouchers/{id} {
-      allow read: if signedIn() && (isSuperAdmin() || belongsToUserTenant(resource.data));
+      allow read: if signedIn() && (isSuperAdmin() || (belongsToUserTenant(resource.data) && (isAdmin() || userRole() == "accountant")));
       allow create, update: if isSuperAdmin() || (belongsToUserTenant(request.resource.data) && (isAdmin() || userRole() == "accountant"));
       allow delete: if isSuperAdmin() || (belongsToUserTenant(resource.data) && (isAdmin() || userRole() == "accountant"));
     }
