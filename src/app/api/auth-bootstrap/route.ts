@@ -13,28 +13,30 @@ const SUPER_ADMIN_EMAILS = [
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { idToken, roleHint, identifier } = body;
+    const { idToken, identifier } = body ?? {};
 
-    let verifiedUid = body.uid;
-    let verifiedEmail = (body.email || "").toLowerCase().trim();
-
-    // Verify Firebase Auth ID token if supplied
-    if (idToken) {
-      try {
-        const decoded = await adminAuth.verifyIdToken(idToken);
-        verifiedUid = decoded.uid;
-        if (decoded.email) {
-          verifiedEmail = decoded.email.toLowerCase().trim();
-        }
-      } catch (err: any) {
-        console.warn("[Auth Bootstrap] Token verification warning:", err.message);
-        // Fall back to uid if already provided
-      }
+    // Never trust caller-supplied UID, email, or role hints. This endpoint
+    // provisions identities only for a Firebase-authenticated principal.
+    if (typeof idToken !== "string" || !idToken.trim()) {
+      return NextResponse.json(
+        { error: "A valid Firebase ID token is required." },
+        { status: 401 }
+      );
     }
 
-    if (!verifiedUid) {
-      return NextResponse.json({ error: "Missing authenticated UID." }, { status: 400 });
+    let decodedToken;
+    try {
+      decodedToken = await adminAuth.verifyIdToken(idToken, true);
+    } catch (err: any) {
+      console.warn("[Auth Bootstrap] ID token verification failed:", err?.code || err?.message);
+      return NextResponse.json(
+        { error: "Authentication token is invalid or expired." },
+        { status: 401 }
+      );
     }
+
+    const verifiedUid = decodedToken.uid;
+    const verifiedEmail = (decodedToken.email || "").toLowerCase().trim();
 
     const userDocRef = adminDb.collection("users").doc(verifiedUid);
     const existingSnap = await userDocRef.get();
