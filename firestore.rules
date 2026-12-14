@@ -557,7 +557,10 @@ service cloud.firestore {
     match /counters/{counterId} {
       allow get: if signedIn() && canUseInstitutionCounter(counterId, resource.data);
       allow list: if false;
-      allow create, update: if canUseInstitutionCounter(counterId, request.resource.data);
+      allow create: if canUseInstitutionCounter(counterId, request.resource.data);
+      allow update: if canUseInstitutionCounter(counterId, resource.data) &&
+        canUseInstitutionCounter(counterId, request.resource.data) &&
+        resource.data.shortCode == request.resource.data.shortCode;
       allow delete: if isSuperAdmin();
     }
 
@@ -696,7 +699,8 @@ service cloud.firestore {
     match /notifications/{id} {
       allow read: if signedIn() && (isSuperAdmin() || belongsToUserTenant(resource.data) && (resource.data.userId == request.auth.uid || isAdmin()));
       allow create: if signedIn() && (isSuperAdmin() || belongsToUserTenant(request.resource.data));
-      allow update, delete: if signedIn() && (isSuperAdmin() || (belongsToUserTenant(resource.data) && resource.data.userId == request.auth.uid));
+      allow update: if signedIn() && (isSuperAdmin() || (staysInUserTenant(resource.data, request.resource.data) && resource.data.userId == request.auth.uid && request.resource.data.userId == request.auth.uid));
+      allow delete: if signedIn() && (isSuperAdmin() || (belongsToUserTenant(resource.data) && resource.data.userId == request.auth.uid));
     }
     match /hostels/{id} {
       allow read: if signedIn() && (isSuperAdmin() || belongsToUserTenant(resource.data));
@@ -707,7 +711,8 @@ service cloud.firestore {
     match /hostel_logs/{id} {
       allow read: if signedIn() && (isSuperAdmin() || belongsToUserTenant(resource.data));
       allow create: if signedIn() && (isSuperAdmin() || belongsToUserTenant(request.resource.data) && isAdmin());
-      allow update, delete: if isSuperAdmin() || (belongsToUserTenant(resource.data) && isAdmin());
+      allow update: if isSuperAdmin() || (staysInUserTenant(resource.data, request.resource.data) && isAdmin());
+      allow delete: if isSuperAdmin() || (belongsToUserTenant(resource.data) && isAdmin());
     }
     match /inventory/{id} {
       allow read: if signedIn() && (isSuperAdmin() || belongsToUserTenant(resource.data));
