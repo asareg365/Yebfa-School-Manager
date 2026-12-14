@@ -82,6 +82,10 @@ export default function LoginPage() {
         userData = result.user;
       }
 
+      if (!userData) {
+        throw new Error("The server did not return a verified user profile.");
+      }
+
       if (userData.status && userData.status !== "active") {
         throw new Error("This account is not active. Please contact your school administrator.");
       }
