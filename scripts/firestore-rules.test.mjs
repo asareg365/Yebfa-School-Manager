@@ -37,6 +37,10 @@ async function seed() {
     await setDoc(doc(db, "parents/parent-b"), { tenantId: "school-b", firstName: "Private" });
     await setDoc(doc(db, "student_parents/link-b"), { tenantId: "school-b", parentId: "parent-b" });
     await setDoc(doc(db, "admissions/admission-b"), { tenantId: "school-b", applicantName: "Private" });
+    await setDoc(doc(db, "classes/class-b"), { tenantId: "school-b", name: "B Class" });
+    await setDoc(doc(db, "payroll_records/payroll-b"), { tenantId: "school-b", amount: 100 });
+    await setDoc(doc(db, "inventory/item-b"), { tenantId: "school-b", name: "B Item" });
+    await setDoc(doc(db, "invoices/invoice-b"), { tenantId: "school-b", amountDue: 100 });
 
     await setDoc(doc(db, "students/student-a"), { tenantId: "school-a", firstName: "Local" });
     await setDoc(doc(db, "attendance/attendance-a"), { tenantId: "school-a", present: true });
@@ -67,6 +71,10 @@ try {
   await assertFails(updateDoc(doc(schoolAAdmin, "parents/parent-b"), { firstName: "Changed" }));
   await assertFails(setDoc(doc(schoolAAdmin, "student_parents/link-forged"), { tenantId: "school-b", parentId: "x" }));
   await assertFails(updateDoc(doc(schoolAAdmin, "admissions/admission-b"), { applicantName: "Changed" }));
+  await assertFails(updateDoc(doc(schoolAAdmin, "classes/class-b"), { tenantId: "school-a" }));
+  await assertFails(updateDoc(doc(schoolAAdmin, "payroll_records/payroll-b"), { tenantId: "school-a" }));
+  await assertFails(updateDoc(doc(schoolAAdmin, "inventory/item-b"), { tenantId: "school-a" }));
+  await assertFails(updateDoc(doc(schoolAAdmin, "invoices/invoice-b"), { tenantId: "school-a" }));
 
   // Unauthenticated clients cannot read tenant records.
   await assertFails(getDoc(doc(unauthenticated, "students/student-a")));
