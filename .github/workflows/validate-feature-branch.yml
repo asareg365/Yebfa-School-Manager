@@ -5,6 +5,9 @@ on:
     branches:
       - feature/complete-role-permissions-review
       - fix/production-security-hardening
+  pull_request:
+    branches:
+      - main
   workflow_dispatch:
 
 permissions:
