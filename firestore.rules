@@ -508,12 +508,18 @@ service cloud.firestore {
           isParentOf(resource.data)
         );
 
-      allow create, update:
+      allow create:
         if signedIn() &&
         (
           isSuperAdmin() ||
-          isAdmin() ||
-          userRole() == "teacher"
+          (belongsToUserTenant(request.resource.data) && (isAdmin() || userRole() == "teacher"))
+        );
+
+      allow update:
+        if signedIn() &&
+        (
+          isSuperAdmin() ||
+          (staysInUserTenant(resource.data, request.resource.data) && (isAdmin() || userRole() == "teacher"))
         );
 
       allow delete:
