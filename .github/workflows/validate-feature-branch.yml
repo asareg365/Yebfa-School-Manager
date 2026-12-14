@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/complete-role-permissions-review
+      - fix/production-security-hardening
   workflow_dispatch:
 
 permissions:
