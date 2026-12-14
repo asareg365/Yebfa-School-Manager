@@ -101,17 +101,6 @@ export async function POST(request: Request) {
 
     if (!staffByAuth.empty) {
       staffDoc = staffByAuth.docs[0];
-    } else if (identifier) {
-      const normId = identifier.trim().toUpperCase();
-      const staffById = await adminDb
-        .collection("staff")
-        .where("staffNumber", "==", normId)
-        .limit(1)
-        .get();
-
-      if (!staffById.empty) {
-        staffDoc = staffById.docs[0];
-      }
     }
 
     if (!staffDoc && verifiedEmail) {
@@ -189,17 +178,6 @@ export async function POST(request: Request) {
 
     if (!studentByAuth.empty) {
       studentDoc = studentByAuth.docs[0];
-    } else if (identifier) {
-      const normId = identifier.trim().toUpperCase();
-      const studentById = await adminDb
-        .collection("students")
-        .where("admissionNumber", "==", normId)
-        .limit(1)
-        .get();
-
-      if (!studentById.empty) {
-        studentDoc = studentById.docs[0];
-      }
     }
 
     if (!studentDoc && verifiedEmail) {
