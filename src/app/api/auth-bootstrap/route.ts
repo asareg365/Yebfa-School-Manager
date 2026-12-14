@@ -13,7 +13,7 @@ const SUPER_ADMIN_EMAILS = [
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { idToken, identifier } = body ?? {};
+    const { idToken } = body ?? {};
 
     // Never trust caller-supplied UID, email, or role hints. This endpoint
     // provisions identities only for a Firebase-authenticated principal.
@@ -126,6 +126,12 @@ export async function POST(request: Request) {
 
     if (staffDoc) {
       const staffData = staffDoc.data();
+      if (staffData.authUid && staffData.authUid !== verifiedUid) {
+        return NextResponse.json(
+          { error: "This staff record is already linked to another account." },
+          { status: 403 }
+        );
+      }
       const tenantId = staffData.tenantId || staffData.institutionId;
 
       let instName = "Academic Hub";
@@ -194,6 +200,12 @@ export async function POST(request: Request) {
 
     if (studentDoc) {
       const studentData = studentDoc.data();
+      if (studentData.authUid && studentData.authUid !== verifiedUid) {
+        return NextResponse.json(
+          { error: "This student record is already linked to another account." },
+          { status: 403 }
+        );
+      }
       const tenantId = studentData.tenantId || studentData.institutionId;
 
       let instName = "Academic Hub";
