@@ -29,6 +29,10 @@ async function seed() {
     await setDoc(doc(db, "users/admin-a"), { role: "administrator", tenantId: "school-a" });
     await setDoc(doc(db, "users/teacher-a"), { role: "teacher", tenantId: "school-a" });
     await setDoc(doc(db, "users/admin-b"), { role: "administrator", tenantId: "school-b" });
+    await setDoc(doc(db, "institutions/school-a"), { tenantId: "school-a", schoolCode: "SCA", ownerUid: "admin-a" });
+    await setDoc(doc(db, "institutions/school-b"), { tenantId: "school-b", schoolCode: "SCB", ownerUid: "admin-b" });
+    await setDoc(doc(db, "counters/SCA_students"), { shortCode: "SCA", nextNumber: 4 });
+    await setDoc(doc(db, "counters/SCB_students"), { shortCode: "SCB", nextNumber: 7 });
 
     await setDoc(doc(db, "students/student-b"), { tenantId: "school-b", firstName: "Private" });
     await setDoc(doc(db, "attendance/attendance-b"), { tenantId: "school-b", present: true });
@@ -78,6 +82,9 @@ try {
 
   // Unauthenticated clients cannot read tenant records.
   await assertFails(getDoc(doc(unauthenticated, "students/student-a")));
+  await assertFails(getDoc(doc(schoolAAdmin, "counters/SCB_students")));
+  await assertFails(updateDoc(doc(schoolAAdmin, "counters/SCA_students"), { shortCode: "SCB", nextNumber: 99 }));
+  await assertSucceeds(updateDoc(doc(schoolAAdmin, "counters/SCA_students"), { nextNumber: 5 }));
 
   console.log("Firestore tenant-isolation tests passed.");
 } finally {
