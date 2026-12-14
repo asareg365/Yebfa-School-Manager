@@ -96,6 +96,17 @@ service cloud.firestore {
     }
 
 
+    function tenantKey(data) {
+      return data.tenantId != null ? data.tenantId : data.institutionId;
+    }
+
+    function staysInUserTenant(oldData, newData) {
+      return signedIn() &&
+        belongsToUserTenant(oldData) &&
+        belongsToUserTenant(newData) &&
+        tenantKey(oldData) == tenantKey(newData);
+    }
+
     // ============================================================
     // USERS
     // ============================================================
@@ -200,8 +211,8 @@ service cloud.firestore {
         if signedIn() &&
         (
           isSuperAdmin() ||
-          isAdmin() ||
-          userRole() == "teacher"
+          (belongsToUserTenant(request.resource.data) &&
+            (isAdmin() || userRole() == "teacher"))
         );
 
       // Updates
@@ -209,8 +220,8 @@ service cloud.firestore {
         if signedIn() &&
         (
           isSuperAdmin() ||
-          isAdmin() ||
-          userRole() == "teacher"
+          (staysInUserTenant(resource.data, request.resource.data) &&
+            (isAdmin() || userRole() == "teacher"))
         );
 
       // Delete
@@ -254,7 +265,7 @@ service cloud.firestore {
         if signedIn() &&
         (
           isSuperAdmin() ||
-          isAdmin() ||
+          (belongsToUserTenant(request.resource.data) && isAdmin()) ||
           (
             request.resource.data.authUid == request.auth.uid &&
             getAfter(/databases/$(database)/documents/institutions/$(request.resource.data.tenantId)).data.ownerUid == request.auth.uid
@@ -265,17 +276,14 @@ service cloud.firestore {
         if signedIn() &&
         (
           isSuperAdmin() ||
-          isAdmin()
+          (staysInUserTenant(resource.data, request.resource.data) && isAdmin())
         );
 
       allow delete:
         if signedIn() &&
         (
           isSuperAdmin() ||
-          (
-            belongsToUserTenant(resource.data) &&
-            isAdmin()
-          )
+          (belongsToUserTenant(resource.data) && isAdmin())
         );
     }
 
@@ -314,8 +322,8 @@ service cloud.firestore {
         if signedIn() &&
         (
           isSuperAdmin() ||
-          isAdmin() ||
-          userRole() == "accountant"
+          (staysInUserTenant(resource.data, request.resource.data) &&
+            (isAdmin() || userRole() == "accountant"))
         );
 
       allow delete:
@@ -350,24 +358,21 @@ service cloud.firestore {
         if signedIn() &&
         (
           isSuperAdmin() ||
-          isAdmin() ||
-          isOwner()
+          (belongsToUserTenant(request.resource.data) && (isAdmin() || isOwner()))
         );
 
       allow update:
         if signedIn() &&
         (
           isSuperAdmin() ||
-          isAdmin() ||
-          isOwner()
+          (staysInUserTenant(resource.data, request.resource.data) && (isAdmin() || isOwner()))
         );
 
       allow delete:
         if signedIn() &&
         (
           isSuperAdmin() ||
-          isAdmin() ||
-          isOwner()
+          (belongsToUserTenant(resource.data) && (isAdmin() || isOwner()))
         );
     }
 
@@ -466,19 +471,25 @@ service cloud.firestore {
           isParentOf(resource.data)
         );
 
-      allow create, update:
+      allow create:
         if signedIn() &&
         (
           isSuperAdmin() ||
-          isAdmin() ||
-          userRole() == "teacher"
+          (belongsToUserTenant(request.resource.data) && (isAdmin() || userRole() == "teacher"))
+        );
+
+      allow update:
+        if signedIn() &&
+        (
+          isSuperAdmin() ||
+          (staysInUserTenant(resource.data, request.resource.data) && (isAdmin() || userRole() == "teacher"))
         );
 
       allow delete:
         if signedIn() &&
         (
           isSuperAdmin() ||
-          isAdmin()
+          (belongsToUserTenant(resource.data) && isAdmin())
         );
     }
 
@@ -564,14 +575,14 @@ service cloud.firestore {
         if signedIn() &&
         (
           isSuperAdmin() ||
-          belongsToUserTenant(request.resource.data)
+          staysInUserTenant(resource.data, request.resource.data)
         );
 
       allow delete:
         if signedIn() &&
         (
           isSuperAdmin() ||
-          isAdmin()
+          (belongsToUserTenant(resource.data) && isAdmin())
         );
     }
 
