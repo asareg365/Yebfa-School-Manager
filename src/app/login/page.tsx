@@ -14,7 +14,7 @@ import {
   signOut,
   User
 } from "firebase/auth"
-import { doc, getDoc, collection, query, where, getDocs, limit } from "firebase/firestore"
+import { doc, getDoc } from "firebase/firestore"
 import { auth, db, useUser } from "@/firebase"
 import { firebaseConfig } from "@/firebase/config"
 import { toast } from "@/hooks/use-toast"
@@ -118,9 +118,11 @@ export default function LoginPage() {
   }
 
   const getInstitutionByCode = async (code: string) => {
-    const q = query(collection(db, "institutions"), where("schoolCode", "==", code.toUpperCase()), limit(1));
-    const snap = await getDocs(q);
-    return snap.empty ? null : snap.docs[0].data();
+    const response = await fetch(`/api/institution-lookup?schoolCode=${encodeURIComponent(code.toUpperCase())}`, {
+      cache: "no-store",
+    });
+    if (!response.ok) return null;
+    return response.json();
   }
 
   const handleAdminLogin = async (e: React.FormEvent) => {
