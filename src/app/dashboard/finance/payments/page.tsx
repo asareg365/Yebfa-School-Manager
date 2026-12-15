@@ -69,7 +69,7 @@ export default function PaymentsProcessorPage() {
 
   const isAuthorizer = useMemo(() => {
     const role = profile?.role || "";
-    return ['super_admin', 'school_owner', 'administrator'].includes(role);
+    return ['super_admin', 'school_owner', 'administrator', 'accountant'].includes(role);
   }, [profile]);
 
   // Queries
@@ -178,7 +178,7 @@ export default function PaymentsProcessorPage() {
       toast({ 
         variant: "destructive", 
         title: "Security Authorization Required", 
-        description: "Only a Headmaster or Administrator can authorize payment reversals." 
+        description: "Only an Accountant, Administrator, School Owner or Super Admin can authorize payment reversals." 
       });
       return;
     }

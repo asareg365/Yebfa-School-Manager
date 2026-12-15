@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { adminAuth, adminDb } from "@/lib/firebase-admin";
 import { FieldValue } from "firebase-admin/firestore";
+import { roleFromDesignation } from "@/lib/rbac";
 
 const SUPER_ADMIN_EMAILS = [
   "asareg365@gmail.com",
@@ -8,39 +9,34 @@ const SUPER_ADMIN_EMAILS = [
   "frankyeb@gmail.com"
 ];
 
-function resolveSystemRole(designation?: string): string {
-  const d = (designation || "").toLowerCase().trim();
-  if (d === "head teacher" || d === "administrator" || d === "principal") return "administrator";
-  if (d === "accountant") return "accountant";
-  if (d === "librarian") return "librarian";
-  return "teacher";
-}
 
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { idToken, roleHint, identifier } = body;
+    const { idToken } = body ?? {};
 
-    let verifiedUid = body.uid;
-    let verifiedEmail = (body.email || "").toLowerCase().trim();
-
-    // Verify Firebase Auth ID token if supplied
-    if (idToken) {
-      try {
-        const decoded = await adminAuth.verifyIdToken(idToken);
-        verifiedUid = decoded.uid;
-        if (decoded.email) {
-          verifiedEmail = decoded.email.toLowerCase().trim();
-        }
-      } catch (err: any) {
-        console.warn("[Auth Bootstrap] Token verification warning:", err.message);
-        // Fall back to uid if already provided
-      }
+    // Never trust caller-supplied UID, email, or role hints. This endpoint
+    // provisions identities only for a Firebase-authenticated principal.
+    if (typeof idToken !== "string" || !idToken.trim()) {
+      return NextResponse.json(
+        { error: "A valid Firebase ID token is required." },
+        { status: 401 }
+      );
     }
 
-    if (!verifiedUid) {
-      return NextResponse.json({ error: "Missing authenticated UID." }, { status: 400 });
+    let decodedToken;
+    try {
+      decodedToken = await adminAuth.verifyIdToken(idToken, true);
+    } catch (err: any) {
+      console.warn("[Auth Bootstrap] ID token verification failed:", err?.code || err?.message);
+      return NextResponse.json(
+        { error: "Authentication token is invalid or expired." },
+        { status: 401 }
+      );
     }
+
+    const verifiedUid = decodedToken.uid;
+    const verifiedEmail = (decodedToken.email || "").toLowerCase().trim();
 
     const userDocRef = adminDb.collection("users").doc(verifiedUid);
     const existingSnap = await userDocRef.get();
@@ -105,17 +101,6 @@ export async function POST(request: Request) {
 
     if (!staffByAuth.empty) {
       staffDoc = staffByAuth.docs[0];
-    } else if (identifier) {
-      const normId = identifier.trim().toUpperCase();
-      const staffById = await adminDb
-        .collection("staff")
-        .where("staffNumber", "==", normId)
-        .limit(1)
-        .get();
-
-      if (!staffById.empty) {
-        staffDoc = staffById.docs[0];
-      }
     }
 
     if (!staffDoc && verifiedEmail) {
@@ -141,6 +126,12 @@ export async function POST(request: Request) {
 
     if (staffDoc) {
       const staffData = staffDoc.data();
+      if (staffData.authUid && staffData.authUid !== verifiedUid) {
+        return NextResponse.json(
+          { error: "This staff record is already linked to another account." },
+          { status: 403 }
+        );
+      }
       const tenantId = staffData.tenantId || staffData.institutionId;
 
       let instName = "Academic Hub";
@@ -161,7 +152,7 @@ export async function POST(request: Request) {
         });
       }
 
-      const role = resolveSystemRole(staffData.designation);
+      const role = roleFromDesignation(staffData.designation || "Teacher");
       const staffUserData = {
         uid: verifiedUid,
         name: `${staffData.firstName || ""} ${staffData.lastName || ""}`.trim() || "Staff Member",
@@ -193,17 +184,6 @@ export async function POST(request: Request) {
 
     if (!studentByAuth.empty) {
       studentDoc = studentByAuth.docs[0];
-    } else if (identifier) {
-      const normId = identifier.trim().toUpperCase();
-      const studentById = await adminDb
-        .collection("students")
-        .where("admissionNumber", "==", normId)
-        .limit(1)
-        .get();
-
-      if (!studentById.empty) {
-        studentDoc = studentById.docs[0];
-      }
     }
 
     if (!studentDoc && verifiedEmail) {
@@ -220,6 +200,12 @@ export async function POST(request: Request) {
 
     if (studentDoc) {
       const studentData = studentDoc.data();
+      if (studentData.authUid && studentData.authUid !== verifiedUid) {
+        return NextResponse.json(
+          { error: "This student record is already linked to another account." },
+          { status: 403 }
+        );
+      }
       const tenantId = studentData.tenantId || studentData.institutionId;
 
       let instName = "Academic Hub";

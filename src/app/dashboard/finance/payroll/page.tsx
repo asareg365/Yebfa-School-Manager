@@ -37,7 +37,7 @@ import { PayslipPrintData } from "@/components/print/documents/PayslipPrintDoc"
 
 export default function PayrollProcessorPage() {
   const db = useFirestore()
-  const { institutionId, institution } = useTenant()
+  const { institutionId, institution, profile } = useTenant()
   const [isCycleOpen, setIsCycleOpen] = useState(false)
   const [isSlipOpen, setIsSlipOpen] = useState(false)
   const [loading, setLoading] = useState(false)
@@ -51,7 +51,13 @@ export default function PayrollProcessorPage() {
   const { data: staff = [] } = useCollection(staffQuery)
   const { data: payrollRecords = [] } = useCollection(payrollQuery)
 
+  const canManagePayroll = ["super_admin", "school_owner", "administrator", "accountant"].includes(profile?.role || "")
+
   const handleRunPayroll = async () => {
+    if (!canManagePayroll) {
+      toast({ variant: "destructive", title: "Access denied", description: "Only authorized finance staff can process payroll." })
+      return
+    }
     if (!db || !institutionId || staff.length === 0) return
 
     setLoading(true)
@@ -151,6 +157,8 @@ export default function PayrollProcessorPage() {
       setIsPrinting(false)
     }
   }
+
+  if (!canManagePayroll) return <div className="p-12 text-center font-bold text-muted-foreground">You are not authorized to access payroll records.</div>
 
   return (
     <div className="space-y-6 animate-in fade-in duration-500 pb-24">

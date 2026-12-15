@@ -55,6 +55,7 @@ export default function InvoicingPage() {
   const router = useRouter()
   const { user } = useUser()
   const { institutionId, institution, profile } = useTenant()
+  const canManageInvoices = profile?.role !== "bursar"
   const [isGenOpen, setIsGenOpen] = useState(false)
   const [isEditOpen, setIsEditOpen] = useState(false)
   const [loading, setLoading] = useState(false)
@@ -339,6 +340,7 @@ export default function InvoicingPage() {
           <Button variant="outline" className="h-11 rounded-xl gap-2 font-bold" onClick={handlePrintLedger} disabled={filteredInvoices.length === 0 || isPrinting}>
              {isPrinting ? <Loader2 className="size-5 animate-spin" /> : <Printer className="size-5" />} Print Full Ledger
           </Button>
+          {canManageInvoices && (
           <Dialog open={isGenOpen} onOpenChange={setIsGenOpen}>
             <DialogTrigger asChild>
               <Button className="bg-primary h-11 rounded-xl shadow-lg gap-2 px-6 font-bold"><Plus className="size-5" /> Run Term Billing</Button>
@@ -361,6 +363,7 @@ export default function InvoicingPage() {
               </DialogFooter>
             </DialogContent>
           </Dialog>
+          )}
         </div>
       </div>
 
@@ -438,12 +441,14 @@ export default function InvoicingPage() {
                                                  <DropdownMenuItem className="gap-2 text-xs font-bold" onClick={() => handlePrintIndividual(inv)}>
                                                     <FileText className="size-4" /> Print Student Bill
                                                  </DropdownMenuItem>
+                                                 {canManageInvoices && <>
                                                  <DropdownMenuItem className="gap-2 text-xs font-bold" onClick={() => { setSelectedInvoice(inv); setEditForm({ totalAmount: inv.totalAmount?.toString() || "0" }); setIsEditOpen(true); }}>
                                                     <Pencil className="size-4" /> Adjust Total
                                                  </DropdownMenuItem>
                                                  <DropdownMenuItem className="gap-2 text-xs font-bold text-destructive" onClick={() => handleDeleteInvoice(inv)}>
                                                     <Trash2 className="size-4" /> Delete Invoice
                                                  </DropdownMenuItem>
+                                                 </>}
                                               </DropdownMenuContent>
                                            </DropdownMenu>
                                         </div>

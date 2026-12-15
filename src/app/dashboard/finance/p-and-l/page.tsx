@@ -45,7 +45,7 @@ export default function ProfitAndLossPage() {
   // RBAC Resolution
   const isAuthorized = useMemo(() => {
     const role = profile?.role || "";
-    return ["super_admin", "school_owner", "administrator", "admin", "accountant", "principal"].includes(role);
+    return ["super_admin", "school_owner", "administrator", "admin", "accountant"].includes(role);
   }, [profile]);
 
   // Data Queries (Tenant Isolation)

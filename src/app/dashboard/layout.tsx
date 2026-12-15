@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useState, useMemo, useCallback, useRef } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, usePathname } from 'next/navigation';
+import { canAccessDashboardRoute } from '@/lib/rbac';
 import { useUser, useFirestore, useDoc, useCollection, useAuth, useTenant } from "@/firebase";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/dashboard/app-sidebar";
@@ -29,6 +30,7 @@ export default function DashboardLayout({
   const auth = useAuth();
   const db = useFirestore();
   const router = useRouter();
+  const pathname = usePathname();
   const idleTimerRef = useRef<NodeJS.Timeout | null>(null);
 
   const {
@@ -82,9 +84,14 @@ export default function DashboardLayout({
 
   useEffect(() => {
     if (!authLoading && !user) {
-      router.push('/login');
+      router.replace('/login');
+      return;
     }
-  }, [user, authLoading, router]);
+    if (!authLoading && !tenantLoading && user && profile && !canAccessDashboardRoute(profile.role, pathname)) {
+      const fallback = profile.role === 'parent' || profile.role === 'student' ? '/dashboard/parent' : '/dashboard';
+      if (pathname !== fallback) router.replace(fallback);
+    }
+  }, [user, profile, authLoading, tenantLoading, pathname, router]);
 
   const trialDaysLeft = useMemo(() => {
     if (!institution?.createdAt) return null;

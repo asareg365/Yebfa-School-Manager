@@ -105,19 +105,21 @@ export function AppSidebar() {
   const isOwner = userRole === "school_owner"
   const isAdmin = userRole === "administrator"
   const isAccountant = userRole === "accountant"
+  const isBursar = userRole === "bursar"
+  const isHeadteacher = userRole === "headteacher"
   const isTeacher = userRole === "teacher"
   const isParent = userRole === "parent"
   const isStudent = userRole === "student"
   const isLibrarian = userRole === "librarian"
 
-  const isStaff = isTeacher || isAdmin || isOwner || isAccountant || isLibrarian
+  const isStaff = isTeacher || isAdmin || isOwner || isAccountant || isBursar || isHeadteacher || isLibrarian
 
   const navigation = React.useMemo(() => {
     if (isParent || isStudent) {
       return [
         { title: "Dashboard", url: "/dashboard/parent", icon: LayoutDashboard, visible: true },
         { title: "Announcements", url: "/dashboard/communication", icon: MessageSquare, visible: true },
-        { title: "AI Academic Support", url: "/dashboard/academic/ai-assistant", icon: Bot, visible: true },
+        
       ].filter(i => i.visible)
     }
 
@@ -128,13 +130,8 @@ export function AppSidebar() {
         title: "AI Strategic Hub",
         url: "#",
         icon: Cpu,
-        visible: isSuperAdmin || isOwner || isAdmin,
-        items: [
-          { title: "AI Administrator", url: "/dashboard/ai-admin", icon: Bot, visible: true },
-          { title: "Strategic Insights", url: "/dashboard/academic/insights", icon: TrendingUp, visible: true },
-          { title: "Behaviour Analysis", url: "/dashboard/academic/behaviour", icon: Flag, visible: true },
-          { title: "AI Teacher Asst.", url: "/dashboard/academic/ai-assistant", icon: Bot, visible: true },
-        ].filter(i => i.visible),
+        visible: false,
+        items: [],
       },
       {
         title: "Admissions",
@@ -146,7 +143,7 @@ export function AppSidebar() {
         title: "Academic Foundation",
         url: "#",
         icon: School,
-        visible: isSuperAdmin || isOwner || isAdmin || isTeacher,
+        visible: isSuperAdmin || isOwner || isAdmin || isHeadteacher || isTeacher,
         items: [
           { title: "Academic Cycle", url: "/dashboard/academic?tab=cycle", visible: isSuperAdmin || isOwner || isAdmin },
           { title: "Classes & Sections", url: "/dashboard/academic?tab=classes", visible: isSuperAdmin || isOwner || isAdmin },
@@ -160,19 +157,19 @@ export function AppSidebar() {
         icon: Briefcase,
         visible: (isSuperAdmin || isOwner || isAdmin || isAccountant) && !isTeacher,
         items: [
-          { title: "Staff Directory", url: "/dashboard/staff", visible: true },
-          { title: "Payroll Processor", url: "/dashboard/finance/payroll", visible: true },
+          { title: "Staff Directory", url: "/dashboard/staff", visible: isSuperAdmin || isOwner || isAdmin },
+          { title: "Payroll Processor", url: "/dashboard/finance/payroll", visible: isSuperAdmin || isOwner || isAccountant },
         ].filter(i => i.visible),
       },
       {
         title: "Student Registry",
         url: "#",
         icon: GraduationCap,
-        visible: isSuperAdmin || isOwner || isAdmin || isAccountant || isTeacher,
+        visible: isSuperAdmin || isOwner || isAdmin || isAccountant || isBursar || isTeacher || isHeadteacher,
         items: [
           { title: "Active Enrollment", url: "/dashboard/students", visible: isSuperAdmin || isOwner || isAdmin || isTeacher },
-          { title: "Personal Ledgers", url: "/dashboard/students/accounts", visible: isSuperAdmin || isOwner || isAdmin || isAccountant },
-          { title: "Daily Attendance", url: "/dashboard/attendance", visible: isSuperAdmin || isOwner || isAdmin || isTeacher },
+          { title: "Personal Ledgers", url: "/dashboard/students/accounts", visible: isSuperAdmin || isOwner || isAdmin || isAccountant || isBursar },
+          { title: "Daily Attendance", url: "/dashboard/attendance", visible: isSuperAdmin || isOwner || isAdmin || isHeadteacher || isTeacher },
         ].filter(i => i.visible),
       },
       {
@@ -185,7 +182,7 @@ export function AppSidebar() {
         title: "Academic Analysis",
         url: "#",
         icon: FileText,
-        visible: isSuperAdmin || isOwner || isAdmin || isTeacher,
+        visible: isSuperAdmin || isOwner || isAdmin || isHeadteacher || isTeacher,
         items: [
           { title: "Exams Hub", url: "/dashboard/exams", visible: true },
           { title: "Student Reports", url: "/dashboard/reports", visible: true },
@@ -196,14 +193,14 @@ export function AppSidebar() {
         title: "Finance & Treasury",
         url: "#",
         icon: Wallet,
-        visible: isSuperAdmin || isOwner || isAccountant,
+        visible: isSuperAdmin || isOwner || isAccountant || isBursar,
         items: [
-          { title: "Fee Configuration", url: "/dashboard/finance/fees", visible: true },
-          { title: "Invoicing & Billing", url: "/dashboard/finance/invoices", visible: true },
-          { title: "Payment Hub", url: "/dashboard/finance/payments", visible: true },
-          { title: "Expense Tracking", url: "/dashboard/finance/expenses", visible: true },
-          { title: "Profit & Loss", url: "/dashboard/finance/p-and-l", visible: true },
-          { title: "AI Solvency Forecast", url: "/dashboard/finance/forecast", visible: true },
+          { title: "Fee Configuration", url: "/dashboard/finance/fees", visible: isSuperAdmin || isOwner || isAccountant },
+          { title: "Invoicing & Billing", url: "/dashboard/finance/invoices", visible: isSuperAdmin || isOwner || isAdmin || isAccountant || isBursar },
+          { title: "Payment Hub", url: "/dashboard/finance/payments", visible: isSuperAdmin || isOwner || isAdmin || isAccountant || isBursar },
+          { title: "Expense Tracking", url: "/dashboard/finance/expenses", visible: isSuperAdmin || isOwner || isAccountant },
+          { title: "Profit & Loss", url: "/dashboard/finance/p-and-l", visible: isSuperAdmin || isOwner || isAccountant },
+          { title: "AI Solvency Forecast", url: "/dashboard/finance/forecast", visible: false },
         ].filter(i => i.visible),
       },
       {
@@ -221,7 +218,7 @@ export function AppSidebar() {
       { title: "Communication", url: "/dashboard/communication", icon: MessageSquare, visible: true },
       { title: "Settings", url: "/dashboard/settings", icon: Settings, visible: isSuperAdmin || isOwner || isAdmin },
     ].filter(item => item.visible)
-  }, [userRole, isSuperAdmin, isOwner, isAdmin, isAccountant, isTeacher, isParent, isStudent, isLibrarian, isStaff])
+  }, [userRole, isSuperAdmin, isOwner, isAdmin, isAccountant, isBursar, isHeadteacher, isTeacher, isParent, isStudent, isLibrarian, isStaff])
 
   if (!mounted) return (
     <Sidebar collapsible="icon" className="border-r border-border/40">

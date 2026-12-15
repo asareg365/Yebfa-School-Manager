@@ -137,15 +137,6 @@ export default function Dashboard() {
           <p className="text-muted-foreground font-medium text-sm md:text-base">Monitoring real-time academic records for {institutionName || 'Active Registry'}.</p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <Button 
-            variant="outline" 
-            className="flex-1 sm:flex-none gap-2 h-11 px-4 md:px-6 rounded-xl transition-all active:scale-95" 
-            onClick={handleGenerateVideo} 
-            disabled={videoLoading}
-          >
-            {videoLoading ? <Loader2 className="size-4 animate-spin" /> : <PlayCircle className="size-4" />}
-            <span className="truncate">AI Virtual Tour</span>
-          </Button>
           <Button className="flex-1 sm:flex-none bg-primary h-11 px-4 md:px-8 rounded-xl shadow-lg shadow-primary/10 transition-all active:scale-95" asChild>
             <Link href="/dashboard/analytics">Executive Reports</Link>
           </Button>

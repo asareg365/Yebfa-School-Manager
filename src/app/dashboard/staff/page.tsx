@@ -36,6 +36,7 @@ import { getAuth, createUserWithEmailAndPassword, signOut } from "firebase/auth"
 import { firebaseConfig } from "@/firebase/config"
 import { normalizeSecurityPhone, getInstitutionEmailDomain } from "@/lib/identity-service"
 import { generateId } from "@/lib/id-generator"
+import { roleFromDesignation } from "@/lib/rbac"
 
 export default function StaffHRPage() {
   const db = useFirestore()
@@ -85,13 +86,6 @@ export default function StaffHRPage() {
     ).sort((a, b) => (a.staffNumber || "").localeCompare(b.staffNumber || ""));
   }, [rawStaff, searchQuery]);
 
-  const resolveSystemRole = (designation: string) => {
-    const d = designation?.toLowerCase() || ""
-    if (d === 'head teacher' || d === 'administrator') return 'administrator'
-    if (d === 'accountant') return 'accountant'
-    if (d === 'librarian') return 'librarian'
-    return 'teacher' 
-  }
 
   const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
@@ -151,7 +145,7 @@ export default function StaffHRPage() {
           name: `${staffForm.firstName} ${staffForm.lastName}`,
           email: contactEmail,
           authEmail: authEmail,
-          role: resolveSystemRole(staffForm.designation),
+          role: roleFromDesignation(staffForm.designation),
           tenantId: institutionId,
           institutionId: institutionId,
           institutionName: institution?.name || "Academic Hub",
@@ -178,11 +172,20 @@ export default function StaffHRPage() {
         });
       } else {
         const { id, createdAt, tenantId, institutionId: instId, ...sanitizedData } = staffForm as any;
-        batch.update(staffRef, { 
-          ...sanitizedData, 
+        batch.update(staffRef, {
+          ...sanitizedData,
           salary: parseFloat(staffForm.salary as string) || 0,
-          updatedAt: serverTimestamp() 
+          updatedAt: serverTimestamp()
         });
+
+        // Keep the linked login profile synchronized with the staff designation.
+        if (authUid) {
+          batch.set(doc(db, "users", authUid), {
+            role: roleFromDesignation(staffForm.designation),
+            name: `${staffForm.firstName} ${staffForm.lastName}`,
+            updatedAt: serverTimestamp()
+          }, { merge: true });
+        }
       }
 
       await batch.commit()
@@ -346,6 +349,8 @@ export default function StaffHRPage() {
                          <SelectItem value="Head Teacher">Head Teacher</SelectItem>
                          <SelectItem value="Administrator">Administrator</SelectItem>
                          <SelectItem value="Accountant">Accountant</SelectItem>
+                         <SelectItem value="Bursar">Bursar</SelectItem>
+                         <SelectItem value="Librarian">Librarian</SelectItem>
                       </SelectContent>
                    </Select>
                 </div>

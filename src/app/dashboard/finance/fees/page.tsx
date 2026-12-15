@@ -16,9 +16,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 
 export default function FeeConfigurationPage() {
   const db = useFirestore()
-  const { institutionId } = useTenant()
+  const { institutionId, profile } = useTenant()
   const [loading, setLoading] = useState(false)
   const [isFeeOpen, setIsFeeOpen] = useState(false)
+  const canManageFees = ["super_admin", "school_owner", "administrator", "accountant"].includes(profile?.role || "")
   const [feeForm, setFeeForm] = useState({ name: "", defaultAmount: "", category: "Mandatory" })
 
   const approvedFeesQuery = useMemo(() => {
@@ -29,6 +30,7 @@ export default function FeeConfigurationPage() {
   const { data: fees, loading: feesLoading } = useCollection(approvedFeesQuery)
 
   const handleAddFee = async (e: React.FormEvent) => {
+    if (!canManageFees) return
     e.preventDefault()
     if (!db || !institutionId) return
     setLoading(true)
@@ -47,11 +49,14 @@ export default function FeeConfigurationPage() {
   }
 
   const handleDeleteFee = async (id: string) => {
+    if (!canManageFees) return
     try {
       await deleteDoc(doc(db!, "approved_fees", id))
       toast({ title: "Fee Removed" })
     } catch (e: any) { toast({ variant: "destructive", title: "Error", description: e.message }) }
   }
+
+  if (!canManageFees) return <div className="p-12 text-center font-bold text-muted-foreground">You are not authorized to manage fee configuration.</div>
 
   if (feesLoading) return <div className="p-12 text-center animate-pulse font-bold text-muted-foreground">Loading Fee Ledger...</div>
 

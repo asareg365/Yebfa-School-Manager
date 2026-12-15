@@ -9,12 +9,12 @@ import { Loader2, ShieldCheck, Briefcase, Users, GraduationCap, Key, School } fr
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { 
-  signInWithEmailAndPassword, 
+  signInWithEmailAndPassword,
   signInWithCustomToken,
-  signOut, 
-  User 
+  signOut,
+  User
 } from "firebase/auth"
-import { doc, getDoc, collection, query, where, getDocs, setDoc, serverTimestamp, limit } from "firebase/firestore"
+import { doc, getDoc } from "firebase/firestore"
 import { auth, db, useUser } from "@/firebase"
 import { firebaseConfig } from "@/firebase/config"
 import { toast } from "@/hooks/use-toast"
@@ -56,183 +56,56 @@ export default function LoginPage() {
 
   const redirectUser = async (firebaseUser: User, roleHint?: string, identifier?: string) => {
     try {
-      if (typeof window !== 'undefined') {
-        localStorage.removeItem('selected_institution_id');
-        localStorage.removeItem('selected_institution_name');
+      if (typeof window !== "undefined") {
+        localStorage.removeItem("selected_institution_id");
+        localStorage.removeItem("selected_institution_name");
       }
 
       const userRef = doc(db, "users", firebaseUser.uid);
-      
-      let userSnap;
-      try {
-        userSnap = await getDoc(userRef);
-      } catch (e: any) {
-        console.error("Failed reading user document", e.code, e.message);
-      }
+      const userSnap = await getDoc(userRef);
+      let userData = userSnap.exists() ? userSnap.data() : null;
 
-      let userData = userSnap?.exists() ? userSnap.data() : null;
-
+      // All first-time identity provisioning is performed by the trusted
+      // server endpoint. The browser must never assign its own role/tenant.
       if (!userData) {
-        console.log(`[Gateway] Identity context resolution triggered...`);
-        const userEmail = (firebaseUser.email || "").toLowerCase().trim();
+        const idToken = await firebaseUser.getIdToken();
+        const response = await fetch("/api/auth-bootstrap", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ idToken, roleHint, identifier }),
+        });
 
-        // 1. Check Super Admin authority
-        if (userEmail && SUPER_ADMIN_EMAILS.includes(userEmail)) {
-          userData = {
-            uid: firebaseUser.uid,
-            name: "Super Administrator",
-            email: firebaseUser.email,
-            role: "super_admin",
-            status: "active",
-            createdAt: serverTimestamp(),
-            updatedAt: serverTimestamp()
-          };
-          await setDoc(userRef, userData, { merge: true });
+        const result = await response.json();
+        if (!response.ok || !result.user) {
+          throw new Error(result.error || "This account is not linked to an approved school record.");
         }
-
-        // 2. Check School Owner authority via institution ownerEmail
-        if (!userData && userEmail) {
-          try {
-            const instQ = query(
-              collection(db, "institutions"),
-              where("ownerEmail", "==", userEmail),
-              limit(1)
-            );
-            const instSnap = await getDocs(instQ);
-            if (!instSnap.empty) {
-              const instDoc = instSnap.docs[0];
-              const instData = instDoc.data();
-              userData = {
-                uid: firebaseUser.uid,
-                name: instData.ownerName || firebaseUser.displayName || "School Owner",
-                email: firebaseUser.email,
-                role: "school_owner",
-                tenantId: instDoc.id,
-                institutionId: instDoc.id,
-                institutionName: instData.name || "Academic Hub",
-                schoolCode: instData.schoolCode || "",
-                status: "active",
-                createdAt: serverTimestamp(),
-                updatedAt: serverTimestamp()
-              };
-              await setDoc(userRef, userData, { merge: true });
-            }
-          } catch (ownerErr: any) {
-            console.warn("[Gateway] School owner resolution warning:", ownerErr.message);
-          }
-        }
-
-        // 3. Check direct registry linking by authUid
-        if (!userData) {
-          let registryDoc: any = null;
-          let tenantId = null;
-          let name = "";
-          let role = roleHint || "guest";
-          let studentId = null;
-          let staffId = null;
-
-          const findInCollection = async (coll: string, uidField: string) => {
-            try {
-              const q = query(collection(db, coll), where(uidField, "==", firebaseUser.uid), limit(1));
-              const snap = await getDocs(q);
-              return snap.empty ? null : snap.docs[0].data();
-            } catch (err: any) {
-              console.warn(`[Gateway] Query ${coll} by ${uidField} error:`, err.message);
-              return null;
-            }
-          };
-
-          registryDoc = await findInCollection("students", "authUid");
-          if (registryDoc) {
-            role = "student";
-            studentId = registryDoc.id;
-          } else {
-            registryDoc = await findInCollection("staff", "authUid");
-            if (registryDoc) {
-              role = resolveSystemRole(registryDoc.designation);
-              staffId = registryDoc.id;
-            } else {
-              registryDoc = await findInCollection("parents", "authUid");
-              if (registryDoc) role = "parent";
-            }
-          }
-
-          if (registryDoc) {
-            tenantId = registryDoc.tenantId;
-            name = `${registryDoc.firstName} ${registryDoc.lastName}`;
-            let instName = "Registry Hub";
-            try {
-              const instSnap = await getDoc(doc(db, "institutions", tenantId));
-              instName = instSnap.data()?.name || "Registry Hub";
-            } catch (instErr: any) {
-              console.warn("[Gateway] Institution fetch warning:", instErr.message);
-            }
-
-            userData = {
-              uid: firebaseUser.uid,
-              name,
-              email: firebaseUser.email,
-              role,
-              studentId,
-              staffId,
-              tenantId,
-              institutionId: tenantId,
-              institutionName: instName,
-              status: "active",
-              createdAt: serverTimestamp(),
-              updatedAt: serverTimestamp()
-            };
-
-            await setDoc(userRef, userData, { merge: true });
-          }
-        }
-
-        // 4. Fallback to secure server-side bootstrap for unlinked accounts
-        if (!userData) {
-          try {
-            const idToken = await firebaseUser.getIdToken();
-            const res = await fetch("/api/auth-bootstrap", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                idToken,
-                uid: firebaseUser.uid,
-                email: firebaseUser.email,
-                roleHint,
-                identifier
-              })
-            });
-
-            if (res.ok) {
-              const resData = await res.json();
-              if (resData.user) {
-                userData = resData.user;
-              }
-            }
-          } catch (apiErr: any) {
-            console.error("[Gateway] Server bootstrap API error:", apiErr.message);
-          }
-        }
+        userData = result.user;
       }
 
       if (!userData) {
-        await signOut(auth!);
-        toast({ variant: "destructive", title: "Identity Required", description: "This portal account is not linked to a registry record." });
-        return;
+        throw new Error("The server did not return a verified user profile.");
       }
 
-      if (userData.tenantId && userData.role !== 'super_admin') {
-        localStorage.setItem('selected_institution_id', userData.tenantId);
-        localStorage.setItem('selected_institution_name', userData.institutionName || 'Registry Hub');
+      if (userData.status && userData.status !== "active") {
+        throw new Error("This account is not active. Please contact your school administrator.");
+      }
+
+      if (userData.tenantId && userData.role !== "super_admin") {
+        localStorage.setItem("selected_institution_id", userData.tenantId);
+        localStorage.setItem("selected_institution_name", userData.institutionName || "Registry Hub");
       }
 
       if (userData.role === "super_admin") router.replace("/admin");
       else if (userData.role === "parent" || userData.role === "student") router.replace("/dashboard/parent");
       else router.replace("/dashboard");
-      
-    } catch (e: any) {
-      console.error("Gateway Error", e.code, e.message);
-      toast({ variant: "destructive", title: "Gateway Error", description: e.message });
+    } catch (error: any) {
+      console.error("[Gateway] Identity resolution failed:", error?.code, error?.message);
+      await signOut(auth!);
+      toast({
+        variant: "destructive",
+        title: "Identity Verification Failed",
+        description: error?.message || "Unable to verify this account.",
+      });
     }
   }
 
@@ -245,9 +118,11 @@ export default function LoginPage() {
   }
 
   const getInstitutionByCode = async (code: string) => {
-    const q = query(collection(db, "institutions"), where("schoolCode", "==", code.toUpperCase()), limit(1));
-    const snap = await getDocs(q);
-    return snap.empty ? null : snap.docs[0].data();
+    const response = await fetch(`/api/institution-lookup?schoolCode=${encodeURIComponent(code.toUpperCase())}`, {
+      cache: "no-store",
+    });
+    if (!response.ok) return null;
+    return response.json();
   }
 
   const handleAdminLogin = async (e: React.FormEvent) => {
@@ -312,20 +187,6 @@ export default function LoginPage() {
 
       const cred = await signInWithCustomToken(auth!, data.token);
       
-      await setDoc(
-        doc(db, "users", cred.user.uid),
-        {
-          uid: cred.user.uid,
-          role: "parent",
-          parentId: data.parentId,
-          studentId: data.studentId,
-          tenantId: data.tenantId,
-          institutionId: data.tenantId,
-          updatedAt: serverTimestamp(),
-        },
-        { merge: true }
-      );
-
       await redirectUser(cred.user, "parent", normST);
     } catch (error: any) {
       console.error(
