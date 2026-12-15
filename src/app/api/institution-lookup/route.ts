@@ -24,12 +24,12 @@ export async function GET(request: NextRequest) {
     }
 
     const institution = snapshot.docs[0].data();
-    const emailDomain = String(institution.emailDomain || `${schoolCode.toLowerCase()}.ysm.local`)
+    const emailDomain = String(institution.emailDomain || \`\${schoolCode.toLowerCase()}.ysm.local\`)
       .trim()
       .toLowerCase()
-      .replace(/^https?:\\/\\//, "")
-      .replace(/\\/+$/, "")
-      .replace(/\\s+/g, "");
+      .replace(/^https?:\/\//, "")
+      .replace(/\/+$/, "")
+      .replace(/\s+/g, "");
 
     return NextResponse.json(
       { schoolCode, emailDomain },
